@@ -1,0 +1,3547 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Penomoran, Watermark &amp; Cetak Rapor PDF — SMP Islam Plus Baitul Maal</title>
+  <meta name="description" content="Aplikasi kustomisasi header, footer, watermark logo sekolah, penggabungan, dan pencetakan file PDF rapor siswa SMP Islam Plus Baitul Maal." />
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            baitul: {
+              50: '#ecfdf5',
+              100: '#d1fae5',
+              200: '#a7f3d0',
+              500: '#10b981',
+              600: '#059669',
+              700: '#047857',
+              800: '#065f46',
+              900: '#064e3b',
+            },
+            gold: {
+              50: '#fffbeb',
+              100: '#fef3c7',
+              500: '#f59e0b',
+              600: '#d97706',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- PDF-Lib untuk memodifikasi & menggabungkan PDF secara presisi di browser -->
+  <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+  <!-- PDF.js untuk pratinjau & render cetak visual halaman PDF -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <!-- JSZip untuk opsi unduh terpisah dalam format ZIP -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+
+  <style>
+    /* Custom scrollbar ringan & halus */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+
+    /* Animasi halus untuk drag & drop dan notifikasi */
+    @keyframes fadeSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    .animate-toast {
+      animation: fadeSlideUp 0.25s ease-out forwards;
+    }
+
+    .drag-over {
+      border-color: #059669 !important;
+      background-color: #ecfdf5 !important;
+    }
+
+    /* Aturan khusus saat pencetakan fisik / Print to PDF browser */
+    #printOutputArea {
+      display: none;
+    }
+
+    @media print {
+      body > *:not(#printOutputArea) {
+        display: none !important;
+      }
+      html, body {
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #ffffff !important;
+        width: 100% !important;
+        height: auto !important;
+      }
+      #printOutputArea {
+        display: block !important;
+        width: 100% !important;
+      }
+      .print-sheet-page {
+        page-break-after: always;
+        break-after: page;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        margin: 0;
+        padding: 0;
+        overflow: hidden;
+      }
+      .print-sheet-page:last-child {
+        page-break-after: auto;
+        break-after: auto;
+      }
+      .print-sheet-page img {
+        display: block;
+        max-width: 100%;
+        height: auto;
+      }
+    }
+  </style>
+  <style id="dynamicPagePrintStyle"></style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
+
+  <!-- ==================== HEADER / NAVBAR ==================== -->
+  <header class="bg-gradient-to-r from-baitul-900 via-baitul-800 to-baitul-900 text-white shadow-md sticky top-0 z-30 border-b border-baitul-700">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <!-- Identitas Sekolah -->
+      <div class="flex items-center gap-3.5">
+        <div class="bg-white p-1.5 rounded-xl shadow-sm shrink-0 flex items-center justify-center w-12 h-12 sm:w-13 sm:h-13">
+          <img
+            src="https://ppdb.ppiabaitulmaal.sch.id/wp-content/uploads/2022/10/LOGO-SMP-1337x1536.png"
+            alt="Logo SMP Islam Plus Baitul Maal"
+            class="w-full h-full object-contain rounded-lg"
+            onerror="this.style.display='none'; document.getElementById('logoFallback').classList.remove('hidden');"
+          />
+          <!-- Fallback SVG jika koneksi offline -->
+          <svg id="logoFallback" class="hidden w-8 h-8 text-baitul-800" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 14l9-5-9-5-9 5 9 5z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="text-[11px] font-semibold uppercase tracking-wider bg-gold-500/20 text-amber-200 border border-amber-400/30 px-2 py-0.5 rounded-full">
+              SMP Islam Plus Baitul Maal
+            </span>
+          </div>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-white mt-0.5 leading-snug">
+            Sistem Penomoran, Watermark &amp; Cetak Rapor PDF
+          </h1>
+        </div>
+      </div>
+
+      <!-- Status Keamanan & Tombol Bantuan -->
+      <div class="flex items-center gap-2.5">
+        <div class="hidden md:flex items-center gap-1.5 text-xs bg-baitul-950/60 border border-baitul-700/80 text-emerald-100 px-3 py-1.5 rounded-xl">
+          <svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+          </svg>
+          <span>100% Lokal di Browser (Data Siswa Aman)</span>
+        </div>
+        <button
+          type="button"
+          onclick="toggleHelpModal(true)"
+          class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium bg-white/10 hover:bg-white/20 active:bg-white/25 text-white px-3.5 py-2 rounded-xl transition cursor-pointer"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <span>Panduan</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN WORKSPACE ==================== -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- ==================== KOLOM KIRI: INPUT & PENGATURAN (7 KOLOM) ==================== -->
+      <div class="lg:col-span-7 space-y-6">
+
+        <!-- LANGKAH 1: UNGGAH & ATUR URUTAN FILE PDF -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+          <div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2 bg-slate-50/60">
+            <div class="flex items-center gap-2.5">
+              <span class="w-7 h-7 rounded-lg bg-baitul-800 text-white text-xs font-bold flex items-center justify-center shadow-xs">1</span>
+              <div>
+                <h2 class="text-sm sm:text-base font-bold text-slate-800">Unggah &amp; Urutkan File PDF Rapor</h2>
+                <p class="text-xs text-slate-500">Pilih banyak file sekaligus; urutan di bawah adalah urutan penggabungan akhir.</p>
+              </div>
+            </div>
+            <div id="fileStatsBadge" class="hidden items-center gap-2 text-xs font-semibold bg-baitul-50 text-baitul-800 border border-baitul-200 px-3 py-1 rounded-full">
+              <span id="totalFilesCount">0 File</span>
+              <span>•</span>
+              <span id="totalPagesCount">0 Halaman</span>
+            </div>
+          </div>
+
+          <div class="p-5 space-y-4">
+            <!-- Dropzone -->
+            <div
+              id="dropZone"
+              class="border-2 border-dashed border-slate-300 hover:border-baitul-600 bg-slate-50/70 hover:bg-baitul-50/40 rounded-2xl p-6 text-center transition cursor-pointer group"
+              onclick="document.getElementById('pdfFileInput').click()"
+            >
+              <input
+                type="file"
+                id="pdfFileInput"
+                accept="application/pdf,.pdf"
+                multiple
+                class="hidden"
+              />
+              <div class="w-12 h-12 mx-auto rounded-2xl bg-baitul-100 text-baitul-700 group-hover:scale-105 transition flex items-center justify-center mb-3">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+                </svg>
+              </div>
+              <p class="text-sm font-semibold text-slate-700">
+                Klik untuk memilih file PDF atau <span class="text-baitul-700 underline">seret &amp; lepas di sini</span>
+              </p>
+              <p class="text-xs text-slate-500 mt-1">
+                Mendukung banyak file PDF sekaligus (ukuran &amp; orientasi setiap halaman tetap terjaga 100%)
+              </p>
+            </div>
+
+            <!-- Toolbar Daftar File (Muncul jika sudah ada file) -->
+            <div id="fileListControls" class="hidden flex-wrap items-center justify-between gap-2 pt-1">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <button
+                  type="button"
+                  onclick="sortFiles('asc')"
+                  class="text-xs font-medium px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer"
+                  title="Urutkan nama file A ke Z"
+                >
+                  Urutkan A–Z
+                </button>
+                <button
+                  type="button"
+                  onclick="sortFiles('desc')"
+                  class="text-xs font-medium px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer"
+                  title="Urutkan nama file Z ke A"
+                >
+                  Urutkan Z–A
+                </button>
+              </div>
+              <button
+                type="button"
+                onclick="requestClearAllFiles()"
+                class="text-xs font-medium px-2.5 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 transition cursor-pointer"
+              >
+                Hapus Semua File
+              </button>
+            </div>
+
+            <!-- Daftar File PDF -->
+            <div id="fileListContainer" class="space-y-2 max-h-72 overflow-y-auto pr-1">
+              <!-- Diisi secara dinamis via JavaScript -->
+            </div>
+          </div>
+        </section>
+
+        <!-- LANGKAH 2: KUSTOMISASI TEKS HEADER & FOOTER -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+          <div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2 bg-slate-50/60">
+            <div class="flex items-center gap-2.5">
+              <span class="w-7 h-7 rounded-lg bg-baitul-800 text-white text-xs font-bold flex items-center justify-center">2</span>
+              <div>
+                <h2 class="text-sm sm:text-base font-bold text-slate-800">Kustomisasi Teks Header &amp; Footer</h2>
+                <p class="text-xs text-slate-500">Atur teks pada posisi Kiri, Tengah, atau Kanan dengan variabel otomatis.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="p-5 space-y-5">
+            <!-- Preset Cepat -->
+            <div class="bg-baitul-50/70 border border-baitul-200/80 rounded-xl p-3.5">
+              <div class="text-xs font-bold text-baitul-900 mb-2 flex items-center gap-1.5">
+                <svg class="w-4 h-4 text-baitul-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" />
+                </svg>
+                <span>Template Cepat (Klik untuk Menerapkan):</span>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onclick="applyPreset('baitul_maal')"
+                  class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-baitul-800 hover:bg-baitul-700 text-white shadow-xs transition cursor-pointer"
+                >
+                  Format Rapor Baitul Maal (Sesuai Contoh)
+                </button>
+                <button
+                  type="button"
+                  onclick="applyPreset('split_student_report')"
+                  class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-baitul-900 border border-baitul-300 transition cursor-pointer"
+                >
+                  Pisah Nama Siswa &amp; Rapor
+                </button>
+                <button
+                  type="button"
+                  onclick="applyPreset('page_right')"
+                  class="text-xs font-medium px-3 py-1.5 rounded-lg bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 transition cursor-pointer"
+                >
+                  Halaman Kanan Saja
+                </button>
+                <button
+                  type="button"
+                  onclick="applyPreset('global_merge')"
+                  class="text-xs font-medium px-3 py-1.5 rounded-lg bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 transition cursor-pointer"
+                >
+                  Nomor Urut Gabungan
+                </button>
+                <button
+                  type="button"
+                  onclick="applyPreset('clear')"
+                  class="text-xs font-medium px-3 py-1.5 rounded-lg bg-white hover:bg-red-50 text-slate-600 hover:text-red-600 border border-slate-200 transition cursor-pointer"
+                >
+                  Kosongkan Semua
+                </button>
+              </div>
+            </div>
+
+            <!-- Variabel Dinamis (Klik untuk sisipkan ke kolom aktif) -->
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <span class="text-xs font-semibold text-slate-700">Sisipkan Variabel Otomatis (klik kolom input lalu klik variabel):</span>
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                <button type="button" onclick="insertToken('{page}')" class="token-chip text-xs bg-slate-100 hover:bg-baitul-100 hover:text-baitul-900 text-slate-700 border border-slate-200 px-2.5 py-1 rounded-lg font-mono transition cursor-pointer" title="Nomor halaman di dalam masing-masing file PDF">
+                  {page} <span class="font-sans text-[11px] text-slate-500">Hal. File</span>
+                </button>
+                <button type="button" onclick="insertToken('{total}')" class="token-chip text-xs bg-slate-100 hover:bg-baitul-100 hover:text-baitul-900 text-slate-700 border border-slate-200 px-2.5 py-1 rounded-lg font-mono transition cursor-pointer" title="Total halaman di dalam masing-masing file PDF">
+                  {total} <span class="font-sans text-[11px] text-slate-500">Total Hal. File</span>
+                </button>
+                <button type="button" onclick="insertToken('{nama_siswa}')" class="token-chip text-xs bg-emerald-50 hover:bg-baitul-100 hover:text-baitul-900 text-baitul-900 border border-baitul-300 px-2.5 py-1 rounded-lg font-mono transition cursor-pointer" title="Bagian 1 hasil pemecahan nama file (Nama Siswa & Kelas)">
+                  {nama_siswa} <span class="font-sans text-[11px] text-baitul-700">Nama &amp; Kelas</span>
+                </button>
+                <button type="button" onclick="insertToken('{nama_rapor}')" class="token-chip text-xs bg-emerald-50 hover:bg-baitul-100 hover:text-baitul-900 text-baitul-900 border border-baitul-300 px-2.5 py-1 rounded-lg font-mono transition cursor-pointer" title="Bagian 2 hasil pemecahan nama file (Judul Rapor)">
+                  {nama_rapor} <span class="font-sans text-[11px] text-baitul-700">Nama Rapor</span>
+                </button>
+                <button type="button" onclick="insertToken('{filename}')" class="token-chip text-xs bg-slate-100 hover:bg-baitul-100 hover:text-baitul-900 text-slate-700 border border-slate-200 px-2.5 py-1 rounded-lg font-mono transition cursor-pointer" title="Nama file PDF lengkap tanpa ekstensi .pdf">
+                  {filename} <span class="font-sans text-[11px] text-slate-500">Nama File Utuh</span>
+                </button>
+                <button type="button" onclick="insertToken('{global_page}')" class="token-chip text-xs bg-slate-100 hover:bg-baitul-100 hover:text-baitul-900 text-slate-700 border border-slate-200 px-2.5 py-1 rounded-lg font-mono transition cursor-pointer" title="Nomor halaman berurutan setelah semua file digabung">
+                  {global_page} <span class="font-sans text-[11px] text-slate-500">Hal. Gabungan</span>
+                </button>
+                <button type="button" onclick="insertToken('{global_total}')" class="token-chip text-xs bg-slate-100 hover:bg-baitul-100 hover:text-baitul-900 text-slate-700 border border-slate-200 px-2.5 py-1 rounded-lg font-mono transition cursor-pointer" title="Jumlah total halaman seluruh file yang digabung">
+                  {global_total} <span class="font-sans text-[11px] text-slate-500">Total Gabungan</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- PENGATURAN PEMECAH NAMA FILE ({nama_siswa} & {nama_rapor}) -->
+            <div class="border border-baitul-200 rounded-xl p-4 space-y-3 bg-emerald-50/30">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-baitul-900 flex items-center gap-1.5">
+                  <svg class="w-4 h-4 text-baitul-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M14.121 14.121L19 19m-7-7l7-7m-7 7l-2.879 2.879M12 12L9.121 9.121m0 5.758a3 3 0 10-4.243 4.243 3 3 0 004.243-4.243zm0-5.758a3 3 0 10-4.243-4.243 3 3 0 004.243 4.243z" />
+                  </svg>
+                  <span>Pemecah Nama File Otomatis</span>
+                </h3>
+                <span class="text-[11px] text-baitul-800 font-medium">Memisahkan Nama Siswa &amp; Nama Rapor</span>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label for="splitDelimiter" class="block text-xs font-medium text-slate-600 mb-1">Kata Kunci / Pemisah</label>
+                  <input
+                    type="text"
+                    id="splitDelimiter"
+                    value="RAPOR"
+                    placeholder="Contoh: RAPOR atau -"
+                    class="config-input w-full text-xs sm:text-sm px-3 py-2 rounded-xl border border-slate-300 focus:border-baitul-600 focus:ring-2 focus:ring-baitul-500/20 outline-none bg-white transition"
+                  />
+                </div>
+                <div>
+                  <label for="splitMode" class="block text-xs font-medium text-slate-600 mb-1">Aturan Pemotongan</label>
+                  <select
+                    id="splitMode"
+                    class="config-input w-full text-xs sm:text-sm px-3 py-2 rounded-xl border border-slate-300 focus:border-baitul-600 bg-white outline-none"
+                  >
+                    <option value="before_keyword" selected>Pisah Sebelum Kata Kunci (Kata Kunci Masuk Nama Rapor)</option>
+                    <option value="after_delimiter">Pisah di Karakter Pemisah (Hapus Pemisah)</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- Contoh Hasil Pemecahan Real-Time -->
+              <div class="bg-white border border-slate-200/90 rounded-xl p-2.5 text-[11px] space-y-1.5">
+                <div class="text-slate-500 font-medium">Hasil pemecahan pada file pratinjau saat ini:</div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <div class="bg-slate-50 border border-slate-200/80 rounded-lg px-2.5 py-1.5">
+                    <span class="font-mono text-[10px] font-bold text-baitul-700 block">{nama_siswa}</span>
+                    <span id="splitPreviewStudent" class="font-semibold text-slate-800 break-words">Aldova Ferhan Sunaryo VII A1</span>
+                  </div>
+                  <div class="bg-slate-50 border border-slate-200/80 rounded-lg px-2.5 py-1.5">
+                    <span class="font-mono text-[10px] font-bold text-baitul-700 block">{nama_rapor}</span>
+                    <span id="splitPreviewReport" class="font-semibold text-slate-800 break-words">RAPOR AKADEMIK SMT GANJIL TP 25_26</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- KONTROL FOOTER (BAGIAN BAWAH HALAMAN) -->
+            <div class="border border-slate-200 rounded-xl p-4 space-y-3 bg-slate-50/40">
+              <div class="flex items-center justify-between">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-baitul-800 flex items-center gap-1.5">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 14l-7 7m0 0l-7-7m7 7V3" />
+                  </svg>
+                  <span>Bagian Footer (Bawah Halaman)</span>
+                </h3>
+                <span class="text-[11px] text-slate-500">Kiri • Tengah • Kanan</span>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label for="footerLeft" class="block text-xs font-medium text-slate-600 mb-1">Footer Kiri</label>
+                  <input
+                    type="text"
+                    id="footerLeft"
+                    value="Hal {page} dari {total}"
+                    placeholder="Contoh: Hal {page} dari {total}"
+                    class="config-input w-full text-xs sm:text-sm px-3 py-2 rounded-xl border border-slate-300 focus:border-baitul-600 focus:ring-2 focus:ring-baitul-500/20 outline-none bg-white transition"
+                  />
+                </div>
+                <div>
+                  <label for="footerCenter" class="block text-xs font-medium text-slate-600 mb-1">Footer Tengah</label>
+                  <input
+                    type="text"
+                    id="footerCenter"
+                    value="{filename}"
+                    placeholder="Contoh: {filename}"
+                    class="config-input w-full text-xs sm:text-sm px-3 py-2 rounded-xl border border-slate-300 focus:border-baitul-600 focus:ring-2 focus:ring-baitul-500/20 outline-none bg-white transition"
+                  />
+                </div>
+                <div>
+                  <label for="footerRight" class="block text-xs font-medium text-slate-600 mb-1">Footer Kanan</label>
+                  <input
+                    type="text"
+                    id="footerRight"
+                    value=""
+                    placeholder="Opsional..."
+                    class="config-input w-full text-xs sm:text-sm px-3 py-2 rounded-xl border border-slate-300 focus:border-baitul-600 focus:ring-2 focus:ring-baitul-500/20 outline-none bg-white transition"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <!-- KONTROL HEADER (BAGIAN ATAS HALAMAN) -->
+            <div class="border border-slate-200 rounded-xl p-4 space-y-3 bg-slate-50/40">
+              <div class="flex items-center justify-between">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 10l7-7m0 0l7 7m-7-7v18" />
+                  </svg>
+                  <span>Bagian Header (Atas Halaman)</span>
+                </h3>
+                <span class="text-[11px] text-slate-500">Kiri • Tengah • Kanan</span>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label for="headerLeft" class="block text-xs font-medium text-slate-600 mb-1">Header Kiri</label>
+                  <input
+                    type="text"
+                    id="headerLeft"
+                    value=""
+                    placeholder="Opsional..."
+                    class="config-input w-full text-xs sm:text-sm px-3 py-2 rounded-xl border border-slate-300 focus:border-baitul-600 focus:ring-2 focus:ring-baitul-500/20 outline-none bg-white transition"
+                  />
+                </div>
+                <div>
+                  <label for="headerCenter" class="block text-xs font-medium text-slate-600 mb-1">Header Tengah</label>
+                  <input
+                    type="text"
+                    id="headerCenter"
+                    value=""
+                    placeholder="Opsional..."
+                    class="config-input w-full text-xs sm:text-sm px-3 py-2 rounded-xl border border-slate-300 focus:border-baitul-600 focus:ring-2 focus:ring-baitul-500/20 outline-none bg-white transition"
+                  />
+                </div>
+                <div>
+                  <label for="headerRight" class="block text-xs font-medium text-slate-600 mb-1">Header Kanan</label>
+                  <input
+                    type="text"
+                    id="headerRight"
+                    value=""
+                    placeholder="Opsional..."
+                    class="config-input w-full text-xs sm:text-sm px-3 py-2 rounded-xl border border-slate-300 focus:border-baitul-600 focus:ring-2 focus:ring-baitul-500/20 outline-none bg-white transition"
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- LANGKAH 3: WATERMARK LOGO SEKOLAH (NITRO PDF STYLE) -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+          <div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2 bg-slate-50/60">
+            <div class="flex items-center gap-2.5">
+              <span class="w-7 h-7 rounded-lg bg-baitul-800 text-white text-xs font-bold flex items-center justify-center">3</span>
+              <div>
+                <h2 class="text-sm sm:text-base font-bold text-slate-800">Watermark Logo Sekolah</h2>
+                <p class="text-xs text-slate-500">Pengaturan presisi ala Nitro PDF (Density 21%, posisi X: 0, Y: 0).</p>
+              </div>
+            </div>
+            <label class="inline-flex items-center gap-2 text-xs font-semibold text-baitul-900 bg-baitul-50 border border-baitul-200 px-3 py-1.5 rounded-xl cursor-pointer select-none">
+              <input type="checkbox" id="watermarkEnabled" checked class="config-input w-4 h-4 rounded text-baitul-700 focus:ring-baitul-600" />
+              <span>Aktifkan Watermark</span>
+            </label>
+          </div>
+
+          <div id="watermarkSettingsBody" class="p-5 space-y-4 transition-opacity">
+            <!-- Info & Pemilih File Logo Watermark -->
+            <div class="flex flex-wrap items-center justify-between gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="w-11 h-11 rounded-xl bg-white border border-slate-200 p-1 flex items-center justify-center shrink-0">
+                  <img
+                    id="watermarkThumbImg"
+                    src="https://ppdb.ppiabaitulmaal.sch.id/wp-content/uploads/2022/10/LOGO-SMP-1337x1536.png"
+                    alt="Pratinjau Logo Watermark"
+                    class="w-full h-full object-contain"
+                  />
+                </div>
+                <div class="min-w-0">
+                  <p id="watermarkSourceText" class="text-xs font-bold text-slate-800 truncate">
+                    Logo Resmi SMP Islam Plus Baitul Maal
+                  </p>
+                  <p class="text-[11px] text-slate-500">
+                    Latar belakang putih otomatis dibuat transparan agar teks rapor tetap tajam.
+                  </p>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-1.5 shrink-0">
+                <input
+                  type="file"
+                  id="watermarkFileInput"
+                  accept="image/png,image/jpeg,image/jpg,image/webp"
+                  class="hidden"
+                />
+                <button
+                  type="button"
+                  onclick="document.getElementById('watermarkFileInput').click()"
+                  class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-white hover:bg-baitul-50 text-baitul-800 border border-baitul-300 transition cursor-pointer"
+                >
+                  Ganti File Logo
+                </button>
+                <button
+                  type="button"
+                  id="btnResetWatermarkLogo"
+                  onclick="resetWatermarkLogo()"
+                  class="hidden text-xs font-medium px-2.5 py-1.5 rounded-lg bg-slate-200/70 hover:bg-slate-200 text-slate-700 transition cursor-pointer"
+                  title="Kembalikan ke logo default sekolah"
+                >
+                  Reset
+                </button>
+              </div>
+            </div>
+
+            <!-- Kontrol Density, Posisi X, Posisi Y, dan Skala Ukuran -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+              <!-- Density / Opacity (%) -->
+              <div>
+                <label for="watermarkDensity" class="block text-xs font-semibold text-slate-700 mb-1">
+                  Density (Opacity): <span id="watermarkDensityVal" class="text-baitul-700 font-bold">21%</span>
+                </label>
+                <input
+                  type="range"
+                  id="watermarkDensity"
+                  min="5"
+                  max="100"
+                  step="1"
+                  value="21"
+                  class="config-input w-full accent-baitul-700 cursor-pointer mt-2"
+                />
+              </div>
+
+              <!-- Posisi Titik X (mm dari tengah) -->
+              <div>
+                <label for="watermarkX" class="block text-xs font-semibold text-slate-700 mb-1">
+                  Posisi X (mm)
+                </label>
+                <input
+                  type="number"
+                  id="watermarkX"
+                  value="0"
+                  step="1"
+                  class="config-input w-full text-xs sm:text-sm px-3 py-1.5 rounded-xl border border-slate-300 focus:border-baitul-600 focus:ring-2 focus:ring-baitul-500/20 outline-none bg-white"
+                />
+              </div>
+
+              <!-- Posisi Titik Y (mm dari tengah) -->
+              <div>
+                <label for="watermarkY" class="block text-xs font-semibold text-slate-700 mb-1">
+                  Posisi Y (mm)
+                </label>
+                <input
+                  type="number"
+                  id="watermarkY"
+                  value="0"
+                  step="1"
+                  class="config-input w-full text-xs sm:text-sm px-3 py-1.5 rounded-xl border border-slate-300 focus:border-baitul-600 focus:ring-2 focus:ring-baitul-500/20 outline-none bg-white"
+                />
+              </div>
+
+              <!-- Skala Ukuran Logo (%) -->
+              <div>
+                <label for="watermarkScale" class="block text-xs font-semibold text-slate-700 mb-1">
+                  Ukuran Logo: <span id="watermarkScaleVal" class="text-baitul-700 font-bold">55%</span>
+                </label>
+                <input
+                  type="range"
+                  id="watermarkScale"
+                  min="15"
+                  max="100"
+                  step="1"
+                  value="55"
+                  class="config-input w-full accent-baitul-700 cursor-pointer mt-2"
+                />
+              </div>
+            </div>
+
+            <div class="pt-1 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+              <label class="inline-flex items-center gap-2 font-medium text-slate-700 cursor-pointer select-none">
+                <input type="checkbox" id="watermarkIncludeFirstPage" checked class="config-input w-4 h-4 rounded text-baitul-700 focus:ring-baitul-600" />
+                <span>Tampilkan watermark juga di halaman ke-1 setiap file</span>
+              </label>
+              <span class="text-[11px] text-slate-500">Titik X: 0, Y: 0 = tepat di tengah kertas</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- LANGKAH 4: PENGATURAN GAYA HURUF & MARGIN -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+          <div class="px-5 py-4 border-b border-slate-100 flex items-center gap-2.5 bg-slate-50/60">
+            <span class="w-7 h-7 rounded-lg bg-baitul-800 text-white text-xs font-bold flex items-center justify-center">4</span>
+            <div>
+              <h2 class="text-sm sm:text-base font-bold text-slate-800">Tipografi, Warna &amp; Posisi Margin</h2>
+              <p class="text-xs text-slate-500">Sesuaikan ukuran huruf dan jarak dari tepi kertas agar tidak menimpa isi rapor.</p>
+            </div>
+          </div>
+
+          <div class="p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <!-- Jenis Font -->
+            <div>
+              <label for="fontFamily" class="block text-xs font-semibold text-slate-700 mb-1">Jenis Huruf (Font)</label>
+              <select
+                id="fontFamily"
+                class="config-input w-full text-xs sm:text-sm px-3 py-2 rounded-xl border border-slate-300 bg-white focus:border-baitul-600 outline-none"
+              >
+                <option value="Helvetica" selected>Helvetica / Arial (Sans-Serif)</option>
+                <option value="TimesRoman">Times New Roman (Serif)</option>
+                <option value="Courier">Courier (Monospace)</option>
+              </select>
+            </div>
+
+            <!-- Gaya Huruf -->
+            <div>
+              <label for="fontStyle" class="block text-xs font-semibold text-slate-700 mb-1">Ketebalan / Gaya</label>
+              <select
+                id="fontStyle"
+                class="config-input w-full text-xs sm:text-sm px-3 py-2 rounded-xl border border-slate-300 bg-white focus:border-baitul-600 outline-none"
+              >
+                <option value="normal" selected>Normal (Regular)</option>
+                <option value="bold">Tebal (Bold)</option>
+                <option value="italic">Miring (Italic)</option>
+                <option value="bolditalic">Tebal Miring (Bold Italic)</option>
+              </select>
+            </div>
+
+            <!-- Ukuran Huruf -->
+            <div>
+              <label for="fontSize" class="block text-xs font-semibold text-slate-700 mb-1">
+                Ukuran Huruf: <span id="fontSizeVal" class="text-baitul-700 font-bold">8.5 pt</span>
+              </label>
+              <input
+                type="range"
+                id="fontSize"
+                min="6"
+                max="14"
+                step="0.5"
+                value="8.5"
+                class="config-input w-full accent-baitul-700 cursor-pointer mt-1.5"
+              />
+            </div>
+
+            <!-- Margin Kiri & Kanan (mm) -->
+            <div>
+              <label for="marginX" class="block text-xs font-semibold text-slate-700 mb-1">
+                Margin Kiri &amp; Kanan: <span id="marginXVal" class="text-baitul-700 font-bold">14 mm</span>
+              </label>
+              <input
+                type="range"
+                id="marginX"
+                min="5"
+                max="40"
+                step="1"
+                value="14"
+                class="config-input w-full accent-baitul-700 cursor-pointer mt-1.5"
+              />
+            </div>
+
+            <!-- Margin Atas & Bawah (mm) -->
+            <div>
+              <label for="marginY" class="block text-xs font-semibold text-slate-700 mb-1">
+                Jarak dari Tepi Atas/Bawah: <span id="marginYVal" class="text-baitul-700 font-bold">9 mm</span>
+              </label>
+              <input
+                type="range"
+                id="marginY"
+                min="4"
+                max="30"
+                step="1"
+                value="9"
+                class="config-input w-full accent-baitul-700 cursor-pointer mt-1.5"
+              />
+            </div>
+
+            <!-- Warna Teks -->
+            <div>
+              <label for="textColor" class="block text-xs font-semibold text-slate-700 mb-1">Warna Teks</label>
+              <div class="flex items-center gap-2">
+                <input
+                  type="color"
+                  id="textColor"
+                  value="#334155"
+                  class="config-input w-10 h-9 rounded-lg border border-slate-300 cursor-pointer p-0.5 bg-white"
+                />
+                <div class="flex gap-1.5">
+                  <button type="button" onclick="setTextColor('#334155')" class="w-6 h-6 rounded-full bg-slate-700 border border-slate-300 cursor-pointer" title="Abu Gelap (Standar Rapor)"></button>
+                  <button type="button" onclick="setTextColor('#000000')" class="w-6 h-6 rounded-full bg-black border border-slate-300 cursor-pointer" title="Hitam Pekat"></button>
+                  <button type="button" onclick="setTextColor('#065f46')" class="w-6 h-6 rounded-full bg-baitul-800 border border-slate-300 cursor-pointer" title="Hijau Baitul Maal"></button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Pengaturan Halaman Pertama & Posisi Tengah -->
+            <div class="sm:col-span-2 lg:col-span-3 pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-4">
+              <label class="inline-flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer select-none">
+                <input type="checkbox" id="skipFirstPage" class="config-input w-4 h-4 rounded text-baitul-700 focus:ring-baitul-600" />
+                <span>Lewati halaman ke-1 pada setiap file (jika halaman 1 adalah sampul/cover)</span>
+              </label>
+
+              <div class="flex items-center gap-2">
+                <label for="centerAlignmentMode" class="text-xs font-medium text-slate-600">Perataan Teks Tengah:</label>
+                <select
+                  id="centerAlignmentMode"
+                  class="config-input text-xs px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white focus:border-baitul-600 outline-none"
+                >
+                  <option value="center" selected>Rata Tengah Kertas (Center)</option>
+                  <option value="left_offset">Sejajar Kiri (Setelah Teks Kiri)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- ==================== KOLOM KANAN: LIVE PREVIEW & EKSPOR (5 KOLOM) ==================== -->
+      <div class="lg:col-span-5 lg:sticky lg:top-24 space-y-6">
+
+        <!-- KARTU LIVE PREVIEW -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+          <div class="px-5 py-3.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2 bg-slate-50/60">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+              <h2 class="text-sm font-bold text-slate-800">Pratinjau Langsung (Live Preview)</h2>
+            </div>
+
+            <!-- Kontrol Navigasi File & Halaman Pratinjau -->
+            <div class="flex items-center gap-1.5 text-xs">
+              <button
+                type="button"
+                id="prevPreviewPageBtn"
+                onclick="changePreviewPage(-1)"
+                class="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 disabled:opacity-40 text-slate-700 transition cursor-pointer"
+                title="Halaman sebelumnya"
+              >
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+                </svg>
+              </button>
+              <span id="previewPageIndicator" class="font-semibold text-slate-700 px-1.5 min-w-[78px] text-center">
+                Hal 1 / 3
+              </span>
+              <button
+                type="button"
+                id="nextPreviewPageBtn"
+                onclick="changePreviewPage(1)"
+                class="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 disabled:opacity-40 text-slate-700 transition cursor-pointer"
+                title="Halaman berikutnya"
+              >
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Dropdown pilih file jika > 1 file -->
+          <div id="previewFileSelectorWrapper" class="hidden px-5 py-2.5 bg-baitul-50/50 border-b border-slate-100">
+            <label for="previewFileSelect" class="sr-only">Pilih file untuk pratinjau</label>
+            <select
+              id="previewFileSelect"
+              onchange="selectPreviewFile(this.value)"
+              class="w-full text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 outline-none focus:border-baitul-600"
+            ></select>
+          </div>
+
+          <!-- Area Kertas Pratinjau -->
+          <div class="p-4 sm:p-5 bg-slate-200/70 flex flex-col items-center justify-center">
+            <div
+              id="paperPreviewSheet"
+              class="relative bg-white shadow-lg border border-slate-300 w-full max-w-[380px] aspect-[210/297] rounded-xs overflow-hidden select-none transition-all"
+            >
+              <!-- Canvas PDF asli (jika user mengunggah PDF) -->
+              <canvas id="pdfPreviewCanvas" class="hidden w-full h-full object-contain"></canvas>
+
+              <!-- Overlay Watermark Logo Sekolah -->
+              <div id="watermarkPreviewLayer" class="absolute inset-0 pointer-events-none overflow-hidden z-10">
+                <img
+                  id="watermarkPreviewImg"
+                  src="https://ppdb.ppiabaitulmaal.sch.id/wp-content/uploads/2022/10/LOGO-SMP-1337x1536.png"
+                  alt="Watermark Logo Sekolah"
+                  class="absolute left-1/2 top-1/2 max-w-none object-contain select-none"
+                  style="width: 55%; opacity: 0.21; transform: translate(-50%, -50%);"
+                />
+              </div>
+
+              <!-- Simulasi Konten Rapor (Jika belum ada file PDF yang diunggah) -->
+              <div id="mockRaporContent" class="w-full h-full p-7 flex flex-col justify-between text-slate-400">
+                <div class="space-y-2.5 mt-4">
+                  <div class="flex items-center justify-between border-b border-slate-200 pb-2">
+                    <div class="space-y-1">
+                      <div class="h-2.5 w-32 bg-slate-200 rounded"></div>
+                      <div class="h-2 w-24 bg-slate-100 rounded"></div>
+                    </div>
+                    <div class="h-6 w-16 bg-emerald-50 border border-emerald-200 rounded text-[8px] text-emerald-700 flex items-center justify-center font-semibold">
+                      CONTOH A4
+                    </div>
+                  </div>
+                  <div class="grid grid-cols-2 gap-2 pt-1">
+                    <div class="h-2 bg-slate-100 rounded w-4/5"></div>
+                    <div class="h-2 bg-slate-100 rounded w-3/5"></div>
+                    <div class="h-2 bg-slate-100 rounded w-3/4"></div>
+                    <div class="h-2 bg-slate-100 rounded w-2/3"></div>
+                  </div>
+                  <div class="pt-3 space-y-1.5">
+                    <div class="h-3 bg-slate-200/80 rounded w-full"></div>
+                    <div class="h-2.5 bg-slate-100 rounded w-full"></div>
+                    <div class="h-2.5 bg-slate-100 rounded w-full"></div>
+                    <div class="h-2.5 bg-slate-100 rounded w-11/12"></div>
+                    <div class="h-2.5 bg-slate-100 rounded w-full"></div>
+                    <div class="h-2.5 bg-slate-100 rounded w-4/5"></div>
+                  </div>
+                  <div class="pt-2 space-y-1.5">
+                    <div class="h-3 bg-slate-200/80 rounded w-full"></div>
+                    <div class="h-2.5 bg-slate-100 rounded w-full"></div>
+                    <div class="h-2.5 bg-slate-100 rounded w-5/6"></div>
+                    <div class="h-2.5 bg-slate-100 rounded w-full"></div>
+                  </div>
+                </div>
+                <div class="mb-6 text-center text-[9px] text-slate-400 italic">
+                  Unggah file PDF untuk melihat pratinjau halaman asli rapor siswa
+                </div>
+              </div>
+
+              <!-- Overlay Header Live -->
+              <div
+                id="overlayHeader"
+                class="absolute left-0 right-0 pointer-events-none flex items-baseline justify-between gap-2 leading-none"
+                style="top: 3%; padding-left: 6.6%; padding-right: 6.6%;"
+              >
+                <span id="prevHeaderLeft" class="truncate"></span>
+                <span id="prevHeaderCenter" class="truncate"></span>
+                <span id="prevHeaderRight" class="truncate text-right"></span>
+              </div>
+
+              <!-- Overlay Footer Live -->
+              <div
+                id="overlayFooter"
+                class="absolute left-0 right-0 pointer-events-none flex items-baseline justify-between gap-2 leading-none"
+                style="bottom: 3%; padding-left: 6.6%; padding-right: 6.6%;"
+              >
+                <span id="prevFooterLeft" class="shrink-0"></span>
+                <span id="prevFooterCenter" class="truncate"></span>
+                <span id="prevFooterRight" class="shrink-0 text-right"></span>
+              </div>
+            </div>
+
+            <p class="text-[11px] text-slate-500 mt-2.5 text-center">
+              Tampilan di atas adalah simulasi proporsional posisi teks &amp; watermark pada kertas.
+            </p>
+          </div>
+        </section>
+
+        <!-- KARTU EKSEKUSI, UNDUH & PRINT PDF -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 space-y-4">
+          <div>
+            <label for="outputFileName" class="block text-xs font-semibold text-slate-700 mb-1">
+              Nama File Hasil Penggabungan (.pdf)
+            </label>
+            <input
+              type="text"
+              id="outputFileName"
+              value="Rapor_Gabungan_SMP_Islam_Plus_Baitul_Maal.pdf"
+              class="w-full text-xs sm:text-sm px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-baitul-600 focus:ring-2 focus:ring-baitul-500/20 outline-none transition"
+            />
+          </div>
+
+          <!-- Progress Bar saat memproses banyak file -->
+          <div id="progressContainer" class="hidden space-y-1.5">
+            <div class="flex justify-between text-xs font-medium text-baitul-800">
+              <span id="progressLabel">Memproses dokumen...</span>
+              <span id="progressPercent">0%</span>
+            </div>
+            <div class="w-full bg-slate-200 rounded-full h-2 overflow-hidden">
+              <div id="progressBar" class="bg-baitul-700 h-2 rounded-full transition-all duration-200" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <!-- Tombol Aksi Utama -->
+          <div class="space-y-2.5">
+            <button
+              type="button"
+              id="btnMergeAndDownload"
+              onclick="processAndDownload(true)"
+              class="w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-baitul-800 to-baitul-700 hover:from-baitul-700 hover:to-baitul-600 active:scale-[0.99] text-white font-bold text-sm shadow-md shadow-baitul-900/15 flex items-center justify-center gap-2 transition cursor-pointer"
+            >
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+              </svg>
+              <span>Proses &amp; Gabungkan Menjadi 1 PDF</span>
+            </button>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <button
+                type="button"
+                id="btnOpenPrintView"
+                onclick="openPrintWorkspace()"
+                class="w-full py-2.5 px-3.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 font-bold text-xs flex items-center justify-center gap-2 transition cursor-pointer shadow-2xs"
+              >
+                <svg class="w-4 h-4 text-amber-700 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+                </svg>
+                <span>Print / Cetak Rapor</span>
+              </button>
+
+              <button
+                type="button"
+                id="btnDownloadZip"
+                onclick="processAndDownload(false)"
+                class="w-full py-2.5 px-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs flex items-center justify-center gap-2 transition cursor-pointer"
+              >
+                <svg class="w-4 h-4 text-slate-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4" />
+                </svg>
+                <span>Unduh Terpisah (.ZIP)</span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </div>
+  </main>
+
+  <!-- ==================== FOOTER HALAMAN WEB ==================== -->
+  <footer class="bg-white border-t border-slate-200 mt-10 py-4 px-4 text-center text-xs text-slate-500">
+    <p>
+      Dikembangkan untuk <strong class="text-baitul-800">SMP Islam Plus Baitul Maal</strong> • Pemrosesan PDF berjalan 100% di peramban Anda tanpa mengunggah data ke server.
+    </p>
+  </footer>
+
+  <!-- ==================== HALAMAN PRINT / CETAK RAPOR (NITRO PDF BACKSTAGE STYLE) ==================== -->
+  <div id="printWorkspaceModal" class="hidden fixed inset-0 z-40 bg-[#f3f3f3] flex flex-col overflow-hidden">
+    <!-- Top Bar Navigasi Kembali -->
+    <div class="bg-white border-b border-slate-300 px-4 py-2 flex items-center justify-between gap-3 shrink-0">
+      <div class="flex items-center gap-3">
+        <button
+          type="button"
+          onclick="closePrintWorkspace()"
+          class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 hover:text-baitul-800 bg-slate-100 hover:bg-baitul-50 border border-slate-300 px-3 py-1.5 rounded-lg transition cursor-pointer"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+          </svg>
+          <span>Kembali ke Editor</span>
+        </button>
+        <div class="hidden sm:flex items-center gap-2 text-xs text-slate-600">
+          <span class="font-bold text-baitul-900">Cetak Rapor Siswa</span>
+          <span>•</span>
+          <span id="printHeaderDocSummary">0 Halaman Siap Cetak</span>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button
+          type="button"
+          onclick="openProcessedPdfInNewTab()"
+          class="text-xs font-medium text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 border border-slate-300 px-2.5 py-1.5 rounded-lg transition cursor-pointer"
+          title="Buka PDF hasil akhir di tab baru browser"
+        >
+          Buka PDF di Tab Baru
+        </button>
+      </div>
+    </div>
+
+    <!-- Konten Utama Halaman Print (Panel Kiri & Area Pratinjau Kanan) -->
+    <div class="flex-1 flex flex-col md:flex-row overflow-y-auto md:overflow-hidden">
+      <!-- PANEL KIRI: BEFORE YOU PRINT, PRINTER & SETTINGS -->
+      <aside class="w-full md:w-[320px] lg:w-[340px] bg-[#f5f5f5] border-b md:border-b-0 md:border-r border-slate-300 px-5 py-4 overflow-y-auto shrink-0 select-none">
+        <!-- Before you print... -->
+        <div class="space-y-2.5">
+          <h2 class="text-[20px] font-normal text-slate-800 tracking-tight leading-tight">Before you print...</h2>
+          <p class="text-[11.5px] text-slate-600 leading-snug">
+            Consider these easy-to-use features that save you time, money, and paper.
+          </p>
+
+          <div class="space-y-1.5 pt-0.5">
+            <button
+              type="button"
+              onclick="handleBeforePrintTool('fill_form')"
+              class="w-full flex items-center gap-3 px-3 py-2 bg-white hover:bg-slate-50 border border-slate-300 text-left text-xs font-medium text-slate-800 transition cursor-pointer"
+            >
+              <svg class="w-4 h-4 text-slate-700 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+              </svg>
+              <span>Fill Form</span>
+            </button>
+
+            <button
+              type="button"
+              onclick="handleBeforePrintTool('add_signature')"
+              class="w-full flex items-center gap-3 px-3 py-2 bg-white hover:bg-slate-50 border border-slate-300 text-left text-xs font-medium text-slate-800 transition cursor-pointer"
+            >
+              <svg class="w-4 h-4 text-slate-700 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+              </svg>
+              <span>Add Signature</span>
+            </button>
+
+            <button
+              type="button"
+              onclick="handleBeforePrintTool('review_markup')"
+              class="w-full flex items-center gap-3 px-3 py-2 bg-white hover:bg-slate-50 border border-slate-300 text-left text-xs font-medium text-slate-800 transition cursor-pointer"
+            >
+              <svg class="w-4 h-4 text-slate-700 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z" />
+              </svg>
+              <span>Review &amp; Markup</span>
+            </button>
+
+            <button
+              type="button"
+              onclick="handleBeforePrintTool('read_mode')"
+              class="w-full flex items-center gap-3 px-3 py-2 bg-white hover:bg-slate-50 border border-slate-300 text-left text-xs font-medium text-slate-800 transition cursor-pointer"
+            >
+              <svg class="w-4 h-4 text-slate-700 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+              </svg>
+              <span>Read</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Printer -->
+        <div class="mt-5 space-y-2">
+          <h3 class="text-sm font-bold text-slate-800">Printer</h3>
+
+          <!-- Dropdown Pilih Printer -->
+          <div class="relative bg-white border border-slate-300 px-3 py-2 flex items-center gap-2.5">
+            <svg class="w-5 h-5 text-slate-700 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+            </svg>
+            <div class="flex-1 min-w-0">
+              <select
+                id="printPrinterSelect"
+                onchange="onPrinterSelectionChange(this.value)"
+                class="w-full text-xs font-medium text-slate-800 bg-transparent outline-none cursor-pointer truncate"
+              >
+                <option value="EPSON L3210 Series (Copy 1)" selected>EPSON L3210 Series (Copy 1)</option>
+                <option value="EPSON L3110 Series">EPSON L3110 Series</option>
+                <option value="Canon PIXMA G2010 Series">Canon PIXMA G2010 Series</option>
+                <option value="HP LaserJet Pro M404dn">HP LaserJet Pro M404dn</option>
+                <option value="Microsoft Print to PDF">Microsoft Print to PDF</option>
+              </select>
+              <p id="printPrinterStatus" class="text-[11px] text-slate-500 leading-tight mt-0.5">Ready.</p>
+            </div>
+          </div>
+
+          <!-- Link Printer Properties -->
+          <div class="text-right">
+            <button
+              type="button"
+              onclick="openPrinterPropertiesModal()"
+              class="text-xs font-medium text-[#d96b27] hover:text-[#b85416] underline cursor-pointer"
+            >
+              Printer Properties
+            </button>
+          </div>
+
+          <!-- Tombol Print Besar + Copies -->
+          <div class="flex items-start gap-4 pt-1">
+            <button
+              type="button"
+              id="btnExecutePrint"
+              onclick="executePhysicalPrint()"
+              class="w-24 h-20 bg-white hover:bg-slate-50 active:bg-slate-100 border border-slate-300 shadow-2xs flex flex-col items-center justify-center gap-1.5 text-slate-800 transition cursor-pointer shrink-0"
+            >
+              <svg class="w-6 h-6 text-slate-700" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+              </svg>
+              <span class="text-xs font-medium">Print</span>
+            </button>
+
+            <div class="flex items-center gap-2 pt-1">
+              <label for="printCopiesInput" class="text-xs text-slate-700">Copies:</label>
+              <input
+                type="number"
+                id="printCopiesInput"
+                min="1"
+                max="99"
+                value="1"
+                onchange="syncCopiesFromPrintPage(this.value)"
+                class="w-16 text-xs text-slate-800 bg-white border border-slate-300 px-2 py-1 outline-none focus:border-baitul-600"
+              />
+            </div>
+          </div>
+        </div>
+
+        <!-- Settings -->
+        <div class="mt-5 space-y-2.5">
+          <h3 class="text-sm font-bold text-slate-800">Settings</h3>
+
+          <!-- Print All Pages Dropdown -->
+          <div class="bg-white border border-slate-300 px-3 py-2 flex items-center gap-2.5">
+            <svg class="w-5 h-5 text-slate-700 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 7v8a2 2 0 002 2h6M8 7V5a2 2 0 012-2h4.586a1 1 0 01.707.293l4.414 4.414a1 1 0 01.293.707V15a2 2 0 01-2 2h-2M8 7H6a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2v-2" />
+            </svg>
+            <div class="flex-1 min-w-0">
+              <select
+                id="printRangeModeSelect"
+                onchange="onPrintRangeModeChange(this.value)"
+                class="w-full text-xs font-medium text-slate-800 bg-transparent outline-none cursor-pointer"
+              >
+                <option value="all" selected>Print All Pages</option>
+                <option value="current">Print Current Page</option>
+                <option value="custom">Custom Pages</option>
+              </select>
+              <p id="printRangeSubtext" class="text-[11px] text-slate-500 leading-tight mt-0.5">The whole thing</p>
+            </div>
+          </div>
+
+          <!-- Pages: Input -->
+          <div class="flex items-center gap-2">
+            <label for="printCustomPagesInput" class="text-xs text-slate-700 shrink-0">Pages:</label>
+            <input
+              type="text"
+              id="printCustomPagesInput"
+              placeholder="Contoh: 1-3, 5"
+              oninput="onCustomPagesInputChange(this.value)"
+              class="flex-1 text-xs bg-white border border-slate-300 px-2.5 py-1.5 outline-none focus:border-baitul-600"
+            />
+            <span
+              class="w-4 h-4 rounded-full border border-sky-500 text-sky-600 text-[10px] font-bold flex items-center justify-center shrink-0 cursor-help"
+              title="Masukkan nomor atau rentang halaman yang ingin dicetak, misalnya: 1-3, 6, 9-12"
+            >i</span>
+          </div>
+
+          <!-- Collated Card -->
+          <button
+            type="button"
+            onclick="togglePrintCollate()"
+            class="w-full bg-[#efefef] hover:bg-slate-200/80 border border-slate-300 px-3 py-2 flex items-center gap-2.5 text-left transition cursor-pointer"
+          >
+            <svg class="w-5 h-5 text-slate-500 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            </svg>
+            <div class="flex-1 min-w-0">
+              <p id="printCollateTitle" class="text-xs font-medium text-slate-700">Collated</p>
+              <p id="printCollateSub" class="text-[11px] text-slate-500 tracking-wide">1,2,3 &nbsp; 1,2,3 &nbsp; 1,2,3</p>
+            </div>
+          </button>
+
+          <!-- Page Scaling Dropdown -->
+          <div class="bg-white border border-slate-300 px-3 py-2 flex items-center gap-2.5">
+            <svg class="w-5 h-5 text-slate-700 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
+            </svg>
+            <div class="flex-1 min-w-0">
+              <select
+                id="printPageScalingSelect"
+                onchange="onPrintScalingChange(this.value)"
+                class="w-full text-xs font-medium text-slate-800 bg-transparent outline-none cursor-pointer"
+              >
+                <option value="shrink" selected>Page Scaling</option>
+                <option value="actual">Actual Size (100%)</option>
+                <option value="fit">Fit to Paper</option>
+              </select>
+              <p id="printScalingSubtext" class="text-[11px] text-slate-500 leading-tight mt-0.5">Shrink to fit printable area</p>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- PANEL KANAN: PRATINJAU KERTAS CETAK & METADATA UKURAN -->
+      <div id="printPreviewRightPane" class="flex-1 bg-[#f0f0f0] flex flex-col items-center justify-between p-4 sm:p-6 overflow-y-auto">
+        <!-- Toolbar Navigasi Halaman Cetak -->
+        <div class="flex items-center gap-2 bg-white border border-slate-300 rounded-lg px-3 py-1.5 shadow-2xs mb-3">
+          <button
+            type="button"
+            id="printPrevPageBtn"
+            onclick="changePrintPreviewPage(-1)"
+            class="p-1 rounded hover:bg-slate-100 disabled:opacity-40 text-slate-700 cursor-pointer"
+            title="Halaman sebelumnya"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+            </svg>
+          </button>
+          <span id="printPageIndicatorText" class="text-xs font-semibold text-slate-700 min-w-[110px] text-center">
+            Halaman 1 dari 1
+          </span>
+          <button
+            type="button"
+            id="printNextPageBtn"
+            onclick="changePrintPreviewPage(1)"
+            class="p-1 rounded hover:bg-slate-100 disabled:opacity-40 text-slate-700 cursor-pointer"
+            title="Halaman berikutnya"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Kanvas Kertas Pratinjau Hasil Akhir (Sudah ber-Footer & ber-Watermark) -->
+        <div class="flex-1 flex items-center justify-center w-full min-h-0 py-1">
+          <div
+            id="printPaperFrame"
+            class="bg-white shadow-md border border-slate-300 flex items-center justify-center overflow-hidden transition-all"
+          >
+            <canvas id="printPreviewCanvas" class="block max-h-[64vh] w-auto h-auto"></canvas>
+          </div>
+        </div>
+
+        <!-- Metadata Document, Paper, Zoom (Persis seperti bagian bawah gambar contoh) -->
+        <div class="mt-3 text-xs text-slate-700 grid grid-cols-2 gap-x-8 gap-y-0.5 font-normal">
+          <span class="text-slate-600">Document</span>
+          <span id="printMetaDocumentSize" class="font-medium text-slate-800">8.3 x 13.0 in</span>
+          <span class="text-slate-600">Paper:</span>
+          <span id="printMetaPaperSize" class="font-medium text-slate-800">8.3 x 11.7 in</span>
+          <span class="text-slate-600">Zoom</span>
+          <span id="printMetaZoom" class="font-medium text-slate-800">91%</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== KOTAK DIALOG PRINTER PROPERTIES (WINDOWS DRIVER STYLE) ==================== -->
+  <div id="printerPropertiesModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-2 sm:p-4 select-none">
+    <div class="bg-[#f0f0f0] border border-slate-400 shadow-2xl w-full max-w-[650px] text-xs text-slate-800 rounded-md overflow-hidden animate-toast">
+      <!-- Title Bar Dialog Windows -->
+      <div class="bg-white border-b border-slate-300 px-3 py-2 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <svg class="w-4 h-4 text-slate-700" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+          </svg>
+          <span id="propsDialogTitle" class="font-normal text-slate-800">EPSON L3210 Series (Copy 1) Properties</span>
+        </div>
+        <button
+          type="button"
+          onclick="closePrinterPropertiesModal(false)"
+          class="text-slate-500 hover:text-white hover:bg-red-600 px-2 py-0.5 rounded-xs transition cursor-pointer"
+          title="Close"
+        >
+          ✕
+        </button>
+      </div>
+
+      <!-- Tab Header (Main | More Options | Maintenance) -->
+      <div class="px-3 pt-2 bg-[#f0f0f0] flex items-end border-b border-slate-300">
+        <button
+          type="button"
+          id="propTabBtnMain"
+          onclick="switchPrinterPropsTab('main')"
+          class="px-3 py-1 bg-white border-t border-l border-r border-slate-300 -mb-px font-medium text-slate-900 cursor-pointer"
+        >
+          Main
+        </button>
+        <button
+          type="button"
+          id="propTabBtnMore"
+          onclick="switchPrinterPropsTab('more')"
+          class="px-3 py-1 bg-[#e1e1e1] hover:bg-[#e9e9e9] border-t border-r border-slate-300 text-slate-700 cursor-pointer"
+        >
+          More Options
+        </button>
+        <button
+          type="button"
+          id="propTabBtnMaint"
+          onclick="switchPrinterPropsTab('maint')"
+          class="px-3 py-1 bg-[#e1e1e1] hover:bg-[#e9e9e9] border-t border-r border-slate-300 text-slate-700 cursor-pointer"
+        >
+          Maintenance
+        </button>
+      </div>
+
+      <!-- TAB 1: MAIN (PERSIS SEPERTI GAMBAR CONTOH) -->
+      <div id="propTabContentMain" class="bg-white p-4 grid grid-cols-1 sm:grid-cols-12 gap-4">
+        <!-- Kolom Kiri (5 Kolom): Printing Presets & Visual Diagram -->
+        <div class="sm:col-span-5 flex flex-col justify-between space-y-2.5">
+          <div class="space-y-2">
+            <p class="font-bold text-slate-800">Printing Presets</p>
+            <button
+              type="button"
+              onclick="showToast('Semua preset standar EPSON tersedia pada daftar di bawah.', 'info')"
+              class="w-full py-1 px-2 bg-[#f3f3f3] hover:bg-slate-200 border border-slate-300 text-center text-slate-800 cursor-pointer"
+            >
+              Add/Remove Presets...
+            </button>
+
+            <!-- Daftar Preset -->
+            <div id="printerPresetsList" class="border border-slate-300 bg-white h-40 overflow-y-auto divide-y divide-slate-100">
+              <button type="button" onclick="selectDriverPreset('fast')" data-preset="fast" class="preset-row w-full px-2 py-1.5 flex items-center gap-2 text-left hover:bg-sky-50 cursor-pointer">
+                <span class="w-4 h-4 rounded-xs bg-amber-100 border border-amber-400 text-[9px] font-bold text-amber-800 flex items-center justify-center">F</span>
+                <span>Document - Fast</span>
+              </button>
+              <button type="button" onclick="selectDriverPreset('standard')" data-preset="standard" class="preset-row w-full px-2 py-1.5 flex items-center gap-2 text-left bg-sky-100 font-medium cursor-pointer">
+                <span class="w-4 h-4 rounded-xs bg-emerald-100 border border-emerald-500 text-[9px] font-bold text-emerald-800 flex items-center justify-center">S</span>
+                <span>Document - Standard Quality</span>
+              </button>
+              <button type="button" onclick="selectDriverPreset('high')" data-preset="high" class="preset-row w-full px-2 py-1.5 flex items-center gap-2 text-left hover:bg-sky-50 cursor-pointer">
+                <span class="w-4 h-4 rounded-xs bg-sky-100 border border-sky-500 text-[9px] font-bold text-sky-800 flex items-center justify-center">H</span>
+                <span>Document - High Quality</span>
+              </button>
+              <button type="button" onclick="selectDriverPreset('2up')" data-preset="2up" class="preset-row w-full px-2 py-1.5 flex items-center gap-2 text-left hover:bg-sky-50 cursor-pointer">
+                <span class="w-4 h-4 rounded-xs bg-slate-100 border border-slate-400 text-[8px] font-bold text-slate-700 flex items-center justify-center">1|2</span>
+                <span>Document - 2-Up</span>
+              </button>
+              <button type="button" onclick="selectDriverPreset('fast_gray')" data-preset="fast_gray" class="preset-row w-full px-2 py-1.5 flex items-center gap-2 text-left hover:bg-sky-50 cursor-pointer">
+                <span class="w-4 h-4 rounded-xs bg-slate-200 border border-slate-400 text-[9px] font-bold text-slate-700 flex items-center justify-center">G</span>
+                <span>Document - Fast Grayscale</span>
+              </button>
+              <button type="button" onclick="selectDriverPreset('gray')" data-preset="gray" class="preset-row w-full px-2 py-1.5 flex items-center gap-2 text-left hover:bg-sky-50 cursor-pointer">
+                <span class="w-4 h-4 rounded-xs bg-slate-300 border border-slate-500 text-[9px] font-bold text-slate-800 flex items-center justify-center">G</span>
+                <span>Document - Grayscale</span>
+              </button>
+            </div>
+
+            <!-- Visual Graphic Box (Orientasi & Warna + Diagram Urutan Kertas) -->
+            <div class="border border-slate-300 bg-white p-3 flex items-center justify-around h-28">
+              <!-- Ikon Halaman Warna / Grayscale -->
+              <div
+                id="driverVisualPageBox"
+                class="w-12 h-16 border-2 border-amber-500 bg-white shadow-xs p-1.5 flex flex-col justify-between transition-all"
+              >
+                <div class="space-y-1">
+                  <div class="h-0.5 bg-blue-600 w-full"></div>
+                  <div class="h-0.5 bg-blue-600 w-5/6"></div>
+                  <div class="h-0.5 bg-blue-600 w-full"></div>
+                  <div class="h-0.5 bg-blue-600 w-4/5"></div>
+                </div>
+                <div id="driverVisualColorBar" class="h-3 w-full bg-gradient-to-r from-red-500 via-yellow-400 via-green-500 to-blue-600"></div>
+              </div>
+
+              <!-- Ikon Printer & Tumpukan Halaman 1-2-3 -->
+              <div class="flex flex-col items-center gap-1.5">
+                <svg class="w-9 h-9 text-slate-700" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+                </svg>
+                <div id="driverVisualOrderText" class="text-[10px] font-mono font-bold text-slate-700 bg-slate-100 border border-slate-300 px-1.5 py-0.5">
+                  [3][2][1]
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tombol Bawah Kiri -->
+          <div class="space-y-1.5 pt-1">
+            <button
+              type="button"
+              onclick="showCurrentDriverSettingsSummary()"
+              class="w-full py-1 px-2 bg-[#f3f3f3] hover:bg-slate-200 border border-slate-300 text-center cursor-pointer"
+            >
+              Show Settings
+            </button>
+            <div class="grid grid-cols-2 gap-1.5">
+              <button
+                type="button"
+                onclick="restoreDriverDefaults()"
+                class="py-1 px-2 bg-[#f3f3f3] hover:bg-slate-200 border border-slate-300 text-center cursor-pointer"
+              >
+                Restore Defaults
+              </button>
+              <button
+                type="button"
+                onclick="showToast('Level Tinta EPSON: Black 88%, Cyan 76%, Magenta 81%, Yellow 79%.', 'info')"
+                class="py-1 px-2 bg-[#f3f3f3] hover:bg-slate-200 border border-slate-300 text-center cursor-pointer"
+              >
+                Ink Levels
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Kolom Kanan (7 Kolom): Pengaturan Kertas, Orientasi, Kualitas, Warna, dll. -->
+        <div class="sm:col-span-7 space-y-2.5">
+          <!-- Document Size -->
+          <div class="grid grid-cols-12 items-center gap-2">
+            <label for="propDocumentSize" class="col-span-5 text-slate-700">Document Size</label>
+            <select id="propDocumentSize" class="col-span-7 bg-white border border-slate-300 px-2 py-1 outline-none focus:border-sky-600">
+              <option value="A4" selected>A4 210 x 297 mm</option>
+              <option value="F4">F4 / Folio 8.3 x 13.0 in</option>
+              <option value="Letter">Letter 8.5 x 11 in</option>
+              <option value="Legal">Legal 8.5 x 14 in</option>
+            </select>
+          </div>
+
+          <!-- Orientation -->
+          <div class="grid grid-cols-12 items-center gap-2">
+            <span class="col-span-5 text-slate-700">Orientation</span>
+            <div class="col-span-7 flex items-center gap-5">
+              <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                <input type="radio" name="propOrientation" value="portrait" checked onchange="updateDriverVisualPreview()" class="accent-sky-600" />
+                <span>Portrait</span>
+              </label>
+              <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                <input type="radio" name="propOrientation" value="landscape" onchange="updateDriverVisualPreview()" class="accent-sky-600" />
+                <span>Landscape</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Paper Type -->
+          <div class="grid grid-cols-12 items-center gap-2">
+            <label for="propPaperType" class="col-span-5 text-slate-700">Paper Type</label>
+            <select id="propPaperType" class="col-span-7 bg-white border border-slate-300 px-2 py-1 outline-none focus:border-sky-600">
+              <option value="Plain paper" selected>Plain paper</option>
+              <option value="Epson Matte">Epson Matte</option>
+              <option value="Epson Photo Quality Ink Jet">Epson Photo Quality Ink Jet</option>
+              <option value="Thick Paper / Brief Card">Thick Paper / Brief Card</option>
+            </select>
+          </div>
+
+          <!-- Quality -->
+          <div class="grid grid-cols-12 items-center gap-2">
+            <label for="propQuality" class="col-span-5 text-slate-700">Quality</label>
+            <select id="propQuality" class="col-span-7 bg-white border border-slate-300 px-2 py-1 outline-none focus:border-sky-600">
+              <option value="Draft">Draft</option>
+              <option value="Standard" selected>Standard</option>
+              <option value="High">High</option>
+            </select>
+          </div>
+
+          <!-- Color -->
+          <div class="grid grid-cols-12 items-center gap-2">
+            <span class="col-span-5 text-slate-700">Color</span>
+            <div class="col-span-7 flex items-center gap-6">
+              <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                <input type="radio" name="propColorMode" value="color" checked onchange="updateDriverVisualPreview()" class="accent-sky-600" />
+                <span>Color</span>
+              </label>
+              <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                <input type="radio" name="propColorMode" value="grayscale" onchange="updateDriverVisualPreview()" class="accent-sky-600" />
+                <span>Grayscale</span>
+              </label>
+            </div>
+          </div>
+
+          <hr class="border-slate-300 my-1.5" />
+
+          <!-- 2-Sided Printing -->
+          <div class="grid grid-cols-12 items-center gap-2">
+            <label for="propTwoSided" class="col-span-5 text-slate-700">2-Sided Printing</label>
+            <select id="propTwoSided" class="col-span-7 bg-white border border-slate-300 px-2 py-1 outline-none focus:border-sky-600">
+              <option value="Off" selected>Off</option>
+              <option value="Manual (Long-edge binding)">Manual (Long-edge binding)</option>
+              <option value="Manual (Short-edge binding)">Manual (Short-edge binding)</option>
+            </select>
+          </div>
+          <div class="grid grid-cols-12 items-center gap-2">
+            <div class="col-span-5"></div>
+            <div class="col-span-7">
+              <button
+                type="button"
+                onclick="showToast('Pengaturan pencetakan bolak-balik manual mengikuti pilihan 2-Sided Printing.', 'info')"
+                class="w-full py-1 px-2 bg-[#f3f3f3] hover:bg-slate-200 border border-slate-300 text-center cursor-pointer"
+              >
+                Settings...
+              </button>
+            </div>
+          </div>
+
+          <!-- Multi-Page -->
+          <div class="grid grid-cols-12 items-center gap-2">
+            <label for="propMultiPage" class="col-span-5 text-slate-700">Multi-Page</label>
+            <div class="col-span-7 flex items-center gap-1.5">
+              <select id="propMultiPage" class="flex-1 bg-white border border-slate-300 px-2 py-1 outline-none focus:border-sky-600">
+                <option value="Off" selected>Off</option>
+                <option value="2-Up">2-Up</option>
+                <option value="4-Up">4-Up</option>
+              </select>
+              <button
+                type="button"
+                disabled
+                class="px-2 py-1 bg-[#f3f3f3] border border-slate-200 text-slate-400 cursor-not-allowed"
+              >
+                Layout Order...
+              </button>
+            </div>
+          </div>
+
+          <hr class="border-slate-300 my-1.5" />
+
+          <!-- Copies, Collate & Reverse Order -->
+          <div class="grid grid-cols-12 items-start gap-2">
+            <label for="propCopiesInput" class="col-span-5 text-slate-700 pt-1">Copies</label>
+            <div class="col-span-7 flex items-start justify-between gap-2">
+              <input
+                type="number"
+                id="propCopiesInput"
+                min="1"
+                max="99"
+                value="1"
+                class="w-16 bg-white border border-slate-300 px-2 py-1 outline-none focus:border-sky-600"
+              />
+              <div class="space-y-1.5">
+                <label class="flex items-center gap-1.5 cursor-pointer">
+                  <input type="checkbox" id="propCollate" checked onchange="updateDriverVisualPreview()" class="accent-sky-600" />
+                  <span>Collate</span>
+                </label>
+                <label class="flex items-center gap-1.5 cursor-pointer">
+                  <input type="checkbox" id="propReverseOrder" checked onchange="updateDriverVisualPreview()" class="accent-sky-600" />
+                  <span>Reverse Order</span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- Quiet Mode -->
+          <div class="grid grid-cols-12 items-center gap-2">
+            <label for="propQuietMode" class="col-span-5 text-slate-700">Quiet Mode</label>
+            <select id="propQuietMode" class="col-span-7 bg-white border border-slate-300 px-2 py-1 outline-none focus:border-sky-600">
+              <option value="Off" selected>Off</option>
+              <option value="On">On</option>
+            </select>
+          </div>
+
+          <!-- Print Preview & Job Arranger Lite -->
+          <div class="grid grid-cols-12 items-center gap-2 pt-0.5">
+            <div class="col-span-5"></div>
+            <div class="col-span-7 space-y-1.5">
+              <label class="flex items-center gap-1.5 cursor-pointer">
+                <input type="checkbox" id="propPrintPreviewCheck" class="accent-sky-600" />
+                <span>Print Preview</span>
+              </label>
+              <label class="flex items-center gap-1.5 cursor-pointer">
+                <input type="checkbox" id="propJobArrangerCheck" class="accent-sky-600" />
+                <span>Job Arranger Lite</span>
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: MORE OPTIONS -->
+      <div id="propTabContentMore" class="hidden bg-white p-5 space-y-4 min-h-[340px]">
+        <div class="border border-slate-300 p-3.5 space-y-2.5">
+          <p class="font-bold text-slate-800">Document &amp; Output Options</p>
+          <div class="grid grid-cols-12 items-center gap-2">
+            <label for="propOutputTray" class="col-span-5 text-slate-700">Paper Source</label>
+            <select id="propOutputTray" class="col-span-7 bg-white border border-slate-300 px-2 py-1 outline-none">
+              <option selected>Rear Paper Feed</option>
+              <option>Auto Select</option>
+            </select>
+          </div>
+          <label class="flex items-center gap-2 cursor-pointer pt-1">
+            <input type="checkbox" id="propHighSpeed" checked class="accent-sky-600" />
+            <span>High Speed (Bi-Directional Printing)</span>
+          </label>
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input type="checkbox" id="propEdgeSmoothing" checked class="accent-sky-600" />
+            <span>Edge Smoothing (Teks &amp; Garis Tabel Rapor Lebih Tajam)</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- TAB 3: MAINTENANCE -->
+      <div id="propTabContentMaint" class="hidden bg-white p-5 space-y-3 min-h-[340px]">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <button type="button" onclick="showToast('Perintah Nozzle Check dikirim ke printer.', 'info')" class="p-3 border border-slate-300 bg-[#f7f7f7] hover:bg-slate-200 text-left space-y-1 cursor-pointer">
+            <p class="font-bold text-slate-800">Nozzle Check</p>
+            <p class="text-[11px] text-slate-600">Memeriksa apakah nozzle print head tersumbat sebelum mencetak rapor.</p>
+          </button>
+          <button type="button" onclick="showToast('Perintah Head Cleaning dijalankan.', 'info')" class="p-3 border border-slate-300 bg-[#f7f7f7] hover:bg-slate-200 text-left space-y-1 cursor-pointer">
+            <p class="font-bold text-slate-800">Head Cleaning</p>
+            <p class="text-[11px] text-slate-600">Membersihkan print head jika hasil cetak bergaris atau pudar.</p>
+          </button>
+          <button type="button" onclick="showToast('Status Printer: Ready — Kertas & Tinta Siap.', 'success')" class="p-3 border border-slate-300 bg-[#f7f7f7] hover:bg-slate-200 text-left space-y-1 cursor-pointer">
+            <p class="font-bold text-slate-800">EPSON Status Monitor 3</p>
+            <p class="text-[11px] text-slate-600">Menampilkan status koneksi printer dan perkiraan level tinta.</p>
+          </button>
+        </div>
+      </div>
+
+      <!-- Footer Tombol OK | Cancel | Help -->
+      <div class="bg-[#f0f0f0] border-t border-slate-300 px-4 py-2.5 flex justify-end gap-2">
+        <button
+          type="button"
+          onclick="applyPrinterProperties()"
+          class="min-w-[76px] py-1 px-3 bg-white hover:bg-sky-50 border-2 border-sky-600 font-medium text-slate-900 rounded-xs cursor-pointer"
+        >
+          OK
+        </button>
+        <button
+          type="button"
+          onclick="closePrinterPropertiesModal(false)"
+          class="min-w-[76px] py-1 px-3 bg-[#e1e1e1] hover:bg-slate-200 border border-slate-400 text-slate-800 rounded-xs cursor-pointer"
+        >
+          Cancel
+        </button>
+        <button
+          type="button"
+          onclick="showToast('Atur ukuran kertas (A4 / F4), orientasi, dan urutan cetak, lalu klik OK.', 'info')"
+          class="min-w-[76px] py-1 px-3 bg-[#e1e1e1] hover:bg-slate-200 border border-slate-400 text-slate-800 rounded-xs cursor-pointer"
+        >
+          Help
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== AREA OUTPUT KHUSUS MEDIA PRINT BROWSER ==================== -->
+  <div id="printOutputArea"></div>
+
+  <!-- ==================== MODAL PANDUAN PENGGUNAAN ==================== -->
+  <div id="helpModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden animate-toast">
+      <div class="px-5 py-4 bg-baitul-900 text-white flex items-center justify-between">
+        <h3 class="font-bold text-base">Panduan Singkat Penggunaan</h3>
+        <button type="button" onclick="toggleHelpModal(false)" class="text-white/80 hover:text-white p-1 rounded-lg cursor-pointer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div class="p-5 space-y-3 text-xs sm:text-sm text-slate-600 leading-relaxed">
+        <div class="flex gap-3">
+          <span class="w-6 h-6 rounded-full bg-baitul-100 text-baitul-800 font-bold flex items-center justify-center shrink-0">1</span>
+          <p><strong>Unggah Banyak File PDF:</strong> Pilih seluruh file PDF rapor siswa sekaligus. Anda dapat mengubah urutan file menggunakan tombol panah atau mengurutkannya secara alfabetis (A–Z).</p>
+        </div>
+        <div class="flex gap-3">
+          <span class="w-6 h-6 rounded-full bg-baitul-100 text-baitul-800 font-bold flex items-center justify-center shrink-0">2</span>
+          <p><strong>Variabel Otomatis &amp; Pemecah Nama File:</strong> Gunakan <code class="bg-slate-100 px-1.5 py-0.5 rounded text-baitul-800">{page}</code> dan <code class="bg-slate-100 px-1.5 py-0.5 rounded text-baitul-800">{total}</code> untuk halaman per file siswa, serta <code class="bg-slate-100 px-1.5 py-0.5 rounded text-baitul-800">{nama_siswa}</code> &amp; <code class="bg-slate-100 px-1.5 py-0.5 rounded text-baitul-800">{nama_rapor}</code> untuk memisahkan nama siswa dan judul rapor.</p>
+        </div>
+        <div class="flex gap-3">
+          <span class="w-6 h-6 rounded-full bg-baitul-100 text-baitul-800 font-bold flex items-center justify-center shrink-0">3</span>
+          <p><strong>Watermark Logo Sekolah:</strong> Menyematkan logo SMP Islam Plus Baitul Maal di tengah halaman (X: 0, Y: 0) dengan density 21% seperti pengaturan Nitro PDF.</p>
+        </div>
+        <div class="flex gap-3">
+          <span class="w-6 h-6 rounded-full bg-baitul-100 text-baitul-800 font-bold flex items-center justify-center shrink-0">4</span>
+          <p><strong>Gabungkan atau Cetak Langsung:</strong> Unduh 1 file PDF gabungan, arsip ZIP terpisah, atau klik <strong>Print / Cetak Rapor</strong> untuk membuka halaman cetak lengkap dengan <em>Printer Properties</em>.</p>
+        </div>
+      </div>
+      <div class="px-5 py-3 bg-slate-50 border-t border-slate-100 text-right">
+        <button type="button" onclick="toggleHelpModal(false)" class="px-4 py-2 rounded-xl bg-baitul-800 hover:bg-baitul-700 text-white text-xs font-semibold cursor-pointer">
+          Mengerti
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL KONFIRMASI HAPUS SEMUA ==================== -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full shadow-2xl border border-slate-200 p-5 space-y-4 animate-toast">
+      <div class="flex items-center gap-3 text-red-600">
+        <div class="w-10 h-10 rounded-full bg-red-50 flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+          </svg>
+        </div>
+        <div>
+          <h3 class="font-bold text-slate-800 text-sm">Hapus Semua File?</h3>
+          <p class="text-xs text-slate-500 mt-0.5">Seluruh daftar file PDF yang telah diunggah akan dibersihkan.</p>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-1">
+        <button type="button" onclick="closeConfirmModal()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold cursor-pointer">
+          Batal
+        </button>
+        <button type="button" onclick="confirmClearAllFiles()" class="px-3.5 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-semibold cursor-pointer">
+          Ya, Hapus Semua
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== CONTAINER TOAST NOTIFIKASI ==================== -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- ==================== LOGIKA JAVASCRIPT UTAMA ==================== -->
+  <script>
+    // Konstanta konversi milimeter ke PDF points (1 inch = 25.4 mm = 72 pt)
+    const MM_TO_PT = 72 / 25.4;
+    const DEFAULT_WATERMARK_URL =
+      'https://ppdb.ppiabaitulmaal.sch.id/wp-content/uploads/2022/10/LOGO-SMP-1337x1536.png';
+
+    // Konfigurasi Worker PDF.js untuk pratinjau & render halaman asli
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc =
+        'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+
+    // State global aplikasi
+    const appState = {
+      files: [], // { id, fileName, baseName, arrayBuffer, pageCount, pdfJsDoc }
+      previewFileIndex: 0,
+      previewPageNumber: 1,
+      activeInputId: 'footerLeft',
+      isProcessing: false,
+      customWatermarkUrl: null,
+      cachedWatermarkPngBytes: null,
+      activeRenderTask: null,
+      activeRenderPromise: null,
+      previewRenderSeq: 0,
+      lastRenderedPdfKey: null,
+      lastRenderedAspectRatio: '210 / 297',
+      lastRenderedPageDimsMm: { widthMm: 210, heightMm: 297 },
+      // State khusus Halaman Print & Printer Properties
+      printDocBytes: null,
+      printPdfJsDoc: null,
+      printTotalPages: 0,
+      printCurrentPage: 1,
+      printRenderSeq: 0,
+      printActiveRenderTask: null,
+      printActiveRenderPromise: null,
+      printReadExpanded: false,
+      printerSettings: {
+        printerName: 'EPSON L3210 Series (Copy 1)',
+        preset: 'standard',
+        documentSize: 'A4', // 'A4' | 'F4' | 'Letter' | 'Legal'
+        orientation: 'portrait', // 'portrait' | 'landscape'
+        paperType: 'Plain paper',
+        quality: 'Standard',
+        colorMode: 'color', // 'color' | 'grayscale'
+        twoSided: 'Off',
+        multiPage: 'Off',
+        copies: 1,
+        collate: true,
+        reverseOrder: false,
+        quietMode: 'Off',
+        rangeMode: 'all', // 'all' | 'current' | 'custom'
+        customRangeText: '',
+        pageScaling: 'shrink' // 'shrink' | 'actual' | 'fit'
+      }
+    };
+
+    const PAPER_DIMENSIONS_INCHES = {
+      A4: { label: '8.3 x 11.7 in', wIn: 8.27, hIn: 11.69, cssSize: 'A4' },
+      F4: { label: '8.3 x 13.0 in', wIn: 8.27, hIn: 12.99, cssSize: '210mm 330mm' },
+      Letter: { label: '8.5 x 11.0 in', wIn: 8.5, hIn: 11.0, cssSize: 'letter' },
+      Legal: { label: '8.5 x 14.0 in', wIn: 8.5, hIn: 14.0, cssSize: 'legal' }
+    };
+
+    /**
+     * Menampilkan Notifikasi Toast Ringan (Pengganti alert())
+     */
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      if (!container) return;
+
+      const styles = {
+        success: 'bg-baitul-900 text-white border-baitul-700',
+        error: 'bg-red-600 text-white border-red-500',
+        warning: 'bg-amber-600 text-white border-amber-500',
+        info: 'bg-slate-800 text-white border-slate-700'
+      };
+
+      const toast = document.createElement('div');
+      toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg border text-xs sm:text-sm font-medium animate-toast ${styles[type] || styles.info}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(6px)';
+        toast.style.transition = 'all 0.2s ease-out';
+        setTimeout(() => toast.remove(), 220);
+      }, 3600);
+    }
+
+    /**
+     * Kontrol Modal Panduan & Konfirmasi Hapus Semua
+     */
+    function toggleHelpModal(show) {
+      const modal = document.getElementById('helpModal');
+      if (modal) modal.classList.toggle('hidden', !show);
+    }
+
+    function requestClearAllFiles() {
+      if (appState.files.length === 0) return;
+      const modal = document.getElementById('confirmModal');
+      if (modal) modal.classList.remove('hidden');
+    }
+
+    function closeConfirmModal() {
+      const modal = document.getElementById('confirmModal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    function confirmClearAllFiles() {
+      appState.files = [];
+      appState.previewFileIndex = 0;
+      appState.previewPageNumber = 1;
+      appState.lastRenderedPdfKey = null;
+      closeConfirmModal();
+      renderFileList();
+      updatePreview();
+      showToast('Semua file PDF telah dihapus dari daftar.', 'info');
+    }
+
+    /**
+     * Membaca & Menambahkan Banyak File PDF Sekaligus
+     */
+    async function handlePdfFiles(fileList) {
+      const incoming = Array.from(fileList || []).filter(
+        f => f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf')
+      );
+
+      if (incoming.length === 0) {
+        showToast('Pilih file berformat PDF (.pdf).', 'warning');
+        return;
+      }
+
+      let addedCount = 0;
+      for (const file of incoming) {
+        try {
+          const arrayBuffer = await file.arrayBuffer();
+          const pdfJsDoc = await pdfjsLib.getDocument({ data: arrayBuffer.slice(0) }).promise;
+          const pageCount = pdfJsDoc.numPages || 1;
+          const baseName = file.name.replace(/\.pdf$/i, '');
+          const id = typeof crypto !== 'undefined' && crypto.randomUUID
+            ? crypto.randomUUID()
+            : `${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
+
+          appState.files.push({
+            id,
+            fileName: file.name,
+            baseName,
+            arrayBuffer,
+            pageCount,
+            pdfJsDoc
+          });
+          addedCount++;
+        } catch (err) {
+          console.error(`Gagal membaca file ${file.name}:`, err);
+          showToast(`Gagal membaca "${file.name}". Pastikan file PDF valid.`, 'error');
+        }
+      }
+
+      if (addedCount > 0) {
+        appState.lastRenderedPdfKey = null;
+        renderFileList();
+        await updatePreview();
+        showToast(`${addedCount} file PDF berhasil ditambahkan.`, 'success');
+      }
+    }
+
+    /**
+     * Merender Daftar File PDF & Selector Pratinjau
+     */
+    function renderFileList() {
+      const container = document.getElementById('fileListContainer');
+      const controls = document.getElementById('fileListControls');
+      const statsBadge = document.getElementById('fileStatsBadge');
+      const totalFilesEl = document.getElementById('totalFilesCount');
+      const totalPagesEl = document.getElementById('totalPagesCount');
+      const selectorWrapper = document.getElementById('previewFileSelectorWrapper');
+      const selector = document.getElementById('previewFileSelect');
+
+      const count = appState.files.length;
+      const totalPages = appState.files.reduce((sum, item) => sum + item.pageCount, 0);
+
+      if (count === 0) {
+        statsBadge.classList.add('hidden');
+        statsBadge.classList.remove('flex');
+        controls.classList.add('hidden');
+        controls.classList.remove('flex');
+        selectorWrapper.classList.add('hidden');
+        container.innerHTML = '';
+        return;
+      }
+
+      statsBadge.classList.remove('hidden');
+      statsBadge.classList.add('flex');
+      totalFilesEl.textContent = `${count} File`;
+      totalPagesEl.textContent = `${totalPages} Halaman`;
+
+      controls.classList.remove('hidden');
+      controls.classList.add('flex');
+
+      selectorWrapper.classList.remove('hidden');
+      selector.innerHTML = appState.files
+        .map((item, idx) => `<option value="${idx}" ${idx === appState.previewFileIndex ? 'selected' : ''}>${idx + 1}. ${escapeHtml(item.fileName)} (${item.pageCount} hal)</option>`)
+        .join('');
+
+      container.innerHTML = appState.files
+        .map((item, idx) => {
+          const isActive = idx === appState.previewFileIndex;
+          return `
+            <div class="flex items-center justify-between gap-2.5 p-2.5 rounded-xl border transition ${
+              isActive
+                ? 'bg-baitul-50/80 border-baitul-400 shadow-2xs'
+                : 'bg-slate-50/70 border-slate-200/80 hover:bg-slate-100/70'
+            }">
+              <button
+                type="button"
+                onclick="selectPreviewFile('${idx}')"
+                class="flex items-center gap-2.5 min-w-0 flex-1 text-left cursor-pointer"
+                title="Klik untuk melihat pratinjau file ini"
+              >
+                <span class="w-6 h-6 rounded-lg text-xs font-bold flex items-center justify-center shrink-0 ${
+                  isActive ? 'bg-baitul-800 text-white' : 'bg-white border border-slate-200 text-slate-600'
+                }">${idx + 1}</span>
+                <div class="min-w-0 flex-1">
+                  <p class="text-xs font-semibold text-slate-800 truncate">${escapeHtml(item.fileName)}</p>
+                  <p class="text-[11px] text-slate-500">${item.pageCount} halaman</p>
+                </div>
+              </button>
+              <div class="flex items-center gap-1 shrink-0">
+                <button
+                  type="button"
+                  onclick="moveFile(${idx}, -1)"
+                  ${idx === 0 ? 'disabled' : ''}
+                  class="p-1.5 rounded-lg bg-white hover:bg-slate-200 disabled:opacity-35 border border-slate-200 text-slate-600 transition cursor-pointer"
+                  title="Geser ke atas"
+                >
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7" />
+                  </svg>
+                </button>
+                <button
+                  type="button"
+                  onclick="moveFile(${idx}, 1)"
+                  ${idx === count - 1 ? 'disabled' : ''}
+                  class="p-1.5 rounded-lg bg-white hover:bg-slate-200 disabled:opacity-35 border border-slate-200 text-slate-600 transition cursor-pointer"
+                  title="Geser ke bawah"
+                >
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                  </svg>
+                </button>
+                <button
+                  type="button"
+                  onclick="removeFile(${idx})"
+                  class="p-1.5 rounded-lg bg-white hover:bg-red-50 border border-slate-200 hover:border-red-200 text-slate-500 hover:text-red-600 transition cursor-pointer"
+                  title="Hapus file ini"
+                >
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function moveFile(index, delta) {
+      const target = index + delta;
+      if (target < 0 || target >= appState.files.length) return;
+      const temp = appState.files[index];
+      appState.files[index] = appState.files[target];
+      appState.files[target] = temp;
+
+      if (appState.previewFileIndex === index) {
+        appState.previewFileIndex = target;
+      } else if (appState.previewFileIndex === target) {
+        appState.previewFileIndex = index;
+      }
+
+      appState.lastRenderedPdfKey = null;
+      renderFileList();
+      updatePreview();
+    }
+
+    function removeFile(index) {
+      appState.files.splice(index, 1);
+      if (appState.previewFileIndex >= appState.files.length) {
+        appState.previewFileIndex = Math.max(0, appState.files.length - 1);
+      }
+      appState.previewPageNumber = 1;
+      appState.lastRenderedPdfKey = null;
+      renderFileList();
+      updatePreview();
+    }
+
+    function sortFiles(order = 'asc') {
+      if (appState.files.length < 2) return;
+      appState.files.sort((a, b) => {
+        const cmp = a.fileName.localeCompare(b.fileName, 'id', { numeric: true, sensitivity: 'base' });
+        return order === 'asc' ? cmp : -cmp;
+      });
+      appState.previewFileIndex = 0;
+      appState.previewPageNumber = 1;
+      appState.lastRenderedPdfKey = null;
+      renderFileList();
+      updatePreview();
+      showToast(`Daftar file diurutkan ${order === 'asc' ? 'A–Z' : 'Z–A'}.`, 'info');
+    }
+
+    /**
+     * Memecah Nama File menjadi Nama Siswa/Kelas dan Judul Rapor
+     */
+    function splitFileNameParts(baseName, delimiter, mode) {
+      const raw = String(baseName || '').trim();
+      const delim = String(delimiter || '').trim();
+      if (!delim) {
+        return { studentName: raw, reportName: '' };
+      }
+
+      const idx = raw.toLowerCase().indexOf(delim.toLowerCase());
+      if (idx === -1) {
+        return { studentName: raw, reportName: '' };
+      }
+
+      if (mode === 'after_delimiter') {
+        return {
+          studentName: raw.slice(0, idx).trim(),
+          reportName: raw.slice(idx + delim.length).trim()
+        };
+      }
+
+      return {
+        studentName: raw.slice(0, idx).trim(),
+        reportName: raw.slice(idx).trim()
+      };
+    }
+
+    /**
+     * Mengganti Variabel Dinamis ({page}, {total}, {nama_siswa}, {nama_rapor}, dll.)
+     */
+    function resolvePlaceholders(template, context) {
+      if (!template) return '';
+      return String(template)
+        .replace(/\{page\}/gi, String(context.page ?? ''))
+        .replace(/\{total\}/gi, String(context.total ?? ''))
+        .replace(/\{filename\}/gi, String(context.filename ?? ''))
+        .replace(/\{nama_siswa\}/gi, String(context.studentName ?? ''))
+        .replace(/\{nama_rapor\}/gi, String(context.reportName ?? ''))
+        .replace(/\{global_page\}/gi, String(context.globalPage ?? ''))
+        .replace(/\{global_total\}/gi, String(context.globalTotal ?? ''));
+    }
+
+    /**
+     * Menjaga Teks Aman dari Karakter di Luar WinAnsiEncoding Standar PDF
+     */
+    function sanitizeWinAnsi(text) {
+      if (!text) return '';
+      const normalized = String(text)
+        .replace(/[\u2018\u2019]/g, "'")
+        .replace(/[\u201C\u201D]/g, '"')
+        .replace(/[\u2013\u2014]/g, '-')
+        .replace(/\u2026/g, '...');
+      let safe = '';
+      for (let i = 0; i < normalized.length; i++) {
+        const code = normalized.charCodeAt(i);
+        if ((code >= 0x20 && code <= 0x7e) || (code >= 0xa0 && code <= 0xff)) {
+          safe += normalized[i];
+        } else {
+          safe += '?';
+        }
+      }
+      return safe;
+    }
+
+    /**
+     * Membaca Seluruh Konfigurasi UI & Memperbarui Label Nilai Slider
+     */
+    function getCurrentConfig() {
+      const fontSize = parseFloat(document.getElementById('fontSize').value) || 8.5;
+      const marginX = parseFloat(document.getElementById('marginX').value) || 14;
+      const marginY = parseFloat(document.getElementById('marginY').value) || 9;
+      const watermarkEnabled = document.getElementById('watermarkEnabled').checked;
+      const watermarkDensity = parseFloat(document.getElementById('watermarkDensity').value) || 21;
+      const watermarkX = parseFloat(document.getElementById('watermarkX').value) || 0;
+      const watermarkY = parseFloat(document.getElementById('watermarkY').value) || 0;
+      const watermarkScale = parseFloat(document.getElementById('watermarkScale').value) || 55;
+      const watermarkIncludeFirstPage = document.getElementById('watermarkIncludeFirstPage').checked;
+
+      document.getElementById('fontSizeVal').textContent = `${fontSize} pt`;
+      document.getElementById('marginXVal').textContent = `${marginX} mm`;
+      document.getElementById('marginYVal').textContent = `${marginY} mm`;
+      document.getElementById('watermarkDensityVal').textContent = `${watermarkDensity}%`;
+      document.getElementById('watermarkScaleVal').textContent = `${watermarkScale}%`;
+
+      const wmBody = document.getElementById('watermarkSettingsBody');
+      if (wmBody) {
+        wmBody.classList.toggle('opacity-50', !watermarkEnabled);
+      }
+
+      return {
+        splitDelimiter: document.getElementById('splitDelimiter').value,
+        splitMode: document.getElementById('splitMode').value,
+        footerLeft: document.getElementById('footerLeft').value,
+        footerCenter: document.getElementById('footerCenter').value,
+        footerRight: document.getElementById('footerRight').value,
+        headerLeft: document.getElementById('headerLeft').value,
+        headerCenter: document.getElementById('headerCenter').value,
+        headerRight: document.getElementById('headerRight').value,
+        watermarkEnabled,
+        watermarkDensity,
+        watermarkX,
+        watermarkY,
+        watermarkScale,
+        watermarkIncludeFirstPage,
+        fontFamily: document.getElementById('fontFamily').value,
+        fontStyle: document.getElementById('fontStyle').value,
+        fontSize,
+        marginX,
+        marginY,
+        textColor: document.getElementById('textColor').value || '#334155',
+        skipFirstPage: document.getElementById('skipFirstPage').checked,
+        centerAlignmentMode: document.getElementById('centerAlignmentMode').value
+      };
+    }
+
+    /**
+     * Template Cepat & Penyisipan Variabel Otomatis
+     */
+    function applyPreset(presetName) {
+      const sets = {
+        baitul_maal: {
+          headerLeft: '',
+          headerCenter: '',
+          headerRight: '',
+          footerLeft: 'Hal {page} dari {total}',
+          footerCenter: '{filename}',
+          footerRight: '',
+          centerAlignmentMode: 'left_offset'
+        },
+        split_student_report: {
+          headerLeft: '',
+          headerCenter: '',
+          headerRight: '',
+          footerLeft: 'Hal {page} dari {total}',
+          footerCenter: '{nama_siswa}',
+          footerRight: '{nama_rapor}',
+          centerAlignmentMode: 'center'
+        },
+        page_right: {
+          headerLeft: '',
+          headerCenter: '',
+          headerRight: '',
+          footerLeft: '',
+          footerCenter: '',
+          footerRight: 'Halaman {page} dari {total}',
+          centerAlignmentMode: 'center'
+        },
+        global_merge: {
+          headerLeft: '',
+          headerCenter: '',
+          headerRight: '',
+          footerLeft: '{nama_siswa}',
+          footerCenter: '',
+          footerRight: 'Hal. {global_page} / {global_total}',
+          centerAlignmentMode: 'center'
+        },
+        clear: {
+          headerLeft: '',
+          headerCenter: '',
+          headerRight: '',
+          footerLeft: '',
+          footerCenter: '',
+          footerRight: '',
+          centerAlignmentMode: 'center'
+        }
+      };
+
+      const selected = sets[presetName];
+      if (!selected) return;
+
+      document.getElementById('headerLeft').value = selected.headerLeft;
+      document.getElementById('headerCenter').value = selected.headerCenter;
+      document.getElementById('headerRight').value = selected.headerRight;
+      document.getElementById('footerLeft').value = selected.footerLeft;
+      document.getElementById('footerCenter').value = selected.footerCenter;
+      document.getElementById('footerRight').value = selected.footerRight;
+      document.getElementById('centerAlignmentMode').value = selected.centerAlignmentMode;
+
+      updatePreview();
+      showToast('Template teks berhasil diterapkan.', 'info');
+    }
+
+    function insertToken(token) {
+      const target = document.getElementById(appState.activeInputId) || document.getElementById('footerLeft');
+      if (!target) return;
+
+      const start = typeof target.selectionStart === 'number' ? target.selectionStart : target.value.length;
+      const end = typeof target.selectionEnd === 'number' ? target.selectionEnd : target.value.length;
+      const val = target.value;
+
+      target.value = val.slice(0, start) + token + val.slice(end);
+      target.focus();
+      const nextPos = start + token.length;
+      target.setSelectionRange(nextPos, nextPos);
+      updatePreview();
+    }
+
+    function setTextColor(hex) {
+      const colorInput = document.getElementById('textColor');
+      if (colorInput) {
+        colorInput.value = hex;
+        updatePreview();
+      }
+    }
+
+    /**
+     * Pengelolaan Logo Watermark Kustom & Konversi Transparansi PNG
+     */
+    function handleWatermarkFileUpload(file) {
+      if (!file || !file.type.startsWith('image/')) {
+        showToast('Pilih file gambar logo (.jpg, .png, atau .webp).', 'warning');
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = e => {
+        const dataUrl = e.target.result;
+        appState.customWatermarkUrl = dataUrl;
+        appState.cachedWatermarkPngBytes = null;
+
+        document.getElementById('watermarkThumbImg').src = dataUrl;
+        document.getElementById('watermarkPreviewImg').src = dataUrl;
+        document.getElementById('watermarkSourceText').textContent = file.name;
+        document.getElementById('btnResetWatermarkLogo').classList.remove('hidden');
+
+        updatePreview();
+        showToast(`Logo watermark "${file.name}" berhasil dimuat.`, 'success');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function resetWatermarkLogo() {
+      appState.customWatermarkUrl = null;
+      appState.cachedWatermarkPngBytes = null;
+
+      document.getElementById('watermarkThumbImg').src = DEFAULT_WATERMARK_URL;
+      document.getElementById('watermarkPreviewImg').src = DEFAULT_WATERMARK_URL;
+      document.getElementById('watermarkSourceText').textContent = 'Logo Resmi SMP Islam Plus Baitul Maal';
+      document.getElementById('btnResetWatermarkLogo').classList.add('hidden');
+      document.getElementById('watermarkFileInput').value = '';
+
+      updatePreview();
+      showToast('Logo watermark dikembalikan ke logo default sekolah.', 'info');
+    }
+
+    async function getPreparedWatermarkPngBytes() {
+      if (appState.cachedWatermarkPngBytes) {
+        return appState.cachedWatermarkPngBytes;
+      }
+
+      const srcUrl = appState.customWatermarkUrl || DEFAULT_WATERMARK_URL;
+
+      const loadImage = url =>
+        new Promise((resolve, reject) => {
+          const img = new Image();
+          img.crossOrigin = 'anonymous';
+          img.onload = () => resolve(img);
+          img.onerror = () => reject(new Error('Gagal memuat gambar logo watermark.'));
+          img.src = url;
+        });
+
+      try {
+        const img = await loadImage(srcUrl);
+        const canvas = document.createElement('canvas');
+        canvas.width = img.naturalWidth || img.width || 600;
+        canvas.height = img.naturalHeight || img.height || 600;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+        const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        const data = imgData.data;
+        for (let i = 0; i < data.length; i += 4) {
+          const r = data[i];
+          const g = data[i + 1];
+          const b = data[i + 2];
+          const minChannel = Math.min(r, g, b);
+          if (minChannel >= 242) {
+            data[i + 3] = 0;
+          } else if (minChannel >= 220) {
+            const factor = (242 - minChannel) / 22;
+            data[i + 3] = Math.round(data[i + 3] * factor);
+          }
+        }
+        ctx.putImageData(imgData, 0, 0);
+
+        const pngBlob = await new Promise((resolve, reject) => {
+          canvas.toBlob(blob => {
+            if (blob) resolve(blob);
+            else reject(new Error('Gagal mengonversi logo watermark ke PNG.'));
+          }, 'image/png');
+        });
+
+        const pngBytes = await pngBlob.arrayBuffer();
+        appState.cachedWatermarkPngBytes = pngBytes;
+        return pngBytes;
+      } catch (err) {
+        console.warn('Kendala memuat logo watermark:', err);
+        throw new Error(
+          'Logo watermark default tidak dapat diakses karena pembatasan jaringan/CORS. Silakan klik "Ganti File Logo" untuk memilih file LogoSMPwarna.jpg dari perangkat Anda.'
+        );
+      }
+    }
+
+    /**
+     * Event Listener Input File, Drag & Drop, dan Fokus Kolom Teks
+     */
+    (function bindCoreListeners() {
+      const pdfInput = document.getElementById('pdfFileInput');
+      if (pdfInput) {
+        pdfInput.addEventListener('change', e => {
+          if (e.target.files && e.target.files.length > 0) {
+            handlePdfFiles(e.target.files);
+            e.target.value = '';
+          }
+        });
+      }
+
+      const dropZone = document.getElementById('dropZone');
+      if (dropZone) {
+        ['dragenter', 'dragover'].forEach(evtName => {
+          dropZone.addEventListener(evtName, e => {
+            e.preventDefault();
+            e.stopPropagation();
+            dropZone.classList.add('drag-over');
+          });
+        });
+        ['dragleave', 'drop'].forEach(evtName => {
+          dropZone.addEventListener(evtName, e => {
+            e.preventDefault();
+            e.stopPropagation();
+            dropZone.classList.remove('drag-over');
+          });
+        });
+        dropZone.addEventListener('drop', e => {
+          if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+            handlePdfFiles(e.dataTransfer.files);
+          }
+        });
+      }
+
+      const wmInput = document.getElementById('watermarkFileInput');
+      if (wmInput) {
+        wmInput.addEventListener('change', e => {
+          if (e.target.files && e.target.files[0]) {
+            handleWatermarkFileUpload(e.target.files[0]);
+          }
+        });
+      }
+
+      ['headerLeft', 'headerCenter', 'headerRight', 'footerLeft', 'footerCenter', 'footerRight'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) {
+          el.addEventListener('focus', () => {
+            appState.activeInputId = id;
+          });
+        }
+      });
+    })();
+
+    /**
+     * Navigasi Pratinjau (Live Preview)
+     */
+    function selectPreviewFile(indexStr) {
+      appState.previewFileIndex = parseInt(indexStr, 10) || 0;
+      appState.previewPageNumber = 1;
+      appState.lastRenderedPdfKey = null;
+      renderFileList();
+      updatePreview();
+    }
+
+    function changePreviewPage(delta) {
+      const activeFile = appState.files[appState.previewFileIndex];
+      const maxPages = activeFile ? activeFile.pageCount : 3;
+      const next = appState.previewPageNumber + delta;
+      if (next >= 1 && next <= maxPages) {
+        appState.previewPageNumber = next;
+        appState.lastRenderedPdfKey = null;
+        updatePreview();
+      }
+    }
+
+    /**
+     * Merender halaman PDF ke canvas pratinjau secara aman
+     */
+    async function renderPdfPageToCanvas(activeFile, pageNumber, canvas, mockContent, sheet) {
+      const targetKey = `${activeFile.id}_${pageNumber}`;
+
+      if (appState.lastRenderedPdfKey === targetKey) {
+        sheet.style.aspectRatio = appState.lastRenderedAspectRatio;
+        canvas.classList.remove('hidden');
+        mockContent.classList.add('hidden');
+        return;
+      }
+
+      const renderSeq = ++appState.previewRenderSeq;
+
+      if (appState.activeRenderTask) {
+        try {
+          appState.activeRenderTask.cancel();
+        } catch (_) {}
+      }
+      if (appState.activeRenderPromise) {
+        try {
+          await appState.activeRenderPromise;
+        } catch (_) {}
+      }
+
+      if (renderSeq !== appState.previewRenderSeq) return;
+
+      try {
+        const pdfPage = await activeFile.pdfJsDoc.getPage(pageNumber);
+        if (renderSeq !== appState.previewRenderSeq) return;
+
+        const unscaledViewport = pdfPage.getViewport({ scale: 1 });
+        const aspectRatioStr = `${unscaledViewport.width} / ${unscaledViewport.height}`;
+        sheet.style.aspectRatio = aspectRatioStr;
+
+        const desiredWidth = 600;
+        const scale = desiredWidth / unscaledViewport.width;
+        const viewport = pdfPage.getViewport({ scale });
+
+        canvas.width = viewport.width;
+        canvas.height = viewport.height;
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        const renderTask = pdfPage.render({ canvasContext: ctx, viewport });
+        appState.activeRenderTask = renderTask;
+        appState.activeRenderPromise = renderTask.promise;
+
+        await renderTask.promise;
+
+        if (renderSeq === appState.previewRenderSeq) {
+          appState.lastRenderedPdfKey = targetKey;
+          appState.lastRenderedAspectRatio = aspectRatioStr;
+          appState.lastRenderedPageDimsMm = {
+            widthMm: unscaledViewport.width / MM_TO_PT,
+            heightMm: unscaledViewport.height / MM_TO_PT
+          };
+          canvas.classList.remove('hidden');
+          mockContent.classList.add('hidden');
+        }
+      } catch (err) {
+        if (err && err.name === 'RenderingCancelledException') return;
+        if (renderSeq === appState.previewRenderSeq) {
+          console.error('Gagal merender pratinjau halaman PDF:', err);
+          appState.lastRenderedPdfKey = null;
+          canvas.classList.add('hidden');
+          mockContent.classList.remove('hidden');
+        }
+      } finally {
+        if (renderSeq === appState.previewRenderSeq) {
+          appState.activeRenderTask = null;
+          appState.activeRenderPromise = null;
+        }
+      }
+    }
+
+    async function updatePreview() {
+      const cfg = getCurrentConfig();
+      const hasFiles = appState.files.length > 0;
+      const activeFile = hasFiles ? appState.files[appState.previewFileIndex] : null;
+
+      const totalPagesInFile = activeFile ? activeFile.pageCount : 3;
+      if (appState.previewPageNumber > totalPagesInFile) {
+        appState.previewPageNumber = totalPagesInFile;
+      }
+
+      let globalOffset = 0;
+      let globalTotal = 0;
+      if (hasFiles) {
+        for (let i = 0; i < appState.files.length; i++) {
+          if (i < appState.previewFileIndex) {
+            globalOffset += appState.files[i].pageCount;
+          }
+          globalTotal += appState.files[i].pageCount;
+        }
+      } else {
+        globalTotal = 3;
+      }
+
+      const sampleFileName = activeFile
+        ? activeFile.baseName
+        : 'Aldova Ferhan Sunaryo VII A1 RAPOR AKADEMIK SMT GANJIL TP 25_26';
+      const splitParts = splitFileNameParts(sampleFileName, cfg.splitDelimiter, cfg.splitMode);
+
+      document.getElementById('splitPreviewStudent').textContent = splitParts.studentName || '(Kosong)';
+      document.getElementById('splitPreviewReport').textContent = splitParts.reportName || '(Kosong)';
+
+      const context = {
+        page: appState.previewPageNumber,
+        total: totalPagesInFile,
+        filename: sampleFileName,
+        studentName: splitParts.studentName,
+        reportName: splitParts.reportName,
+        globalPage: globalOffset + appState.previewPageNumber,
+        globalTotal
+      };
+
+      document.getElementById('previewPageIndicator').textContent = `Hal ${context.page} / ${context.total}`;
+      document.getElementById('prevPreviewPageBtn').disabled = context.page <= 1;
+      document.getElementById('nextPreviewPageBtn').disabled = context.page >= context.total;
+
+      const canvas = document.getElementById('pdfPreviewCanvas');
+      const mockContent = document.getElementById('mockRaporContent');
+      const sheet = document.getElementById('paperPreviewSheet');
+
+      let pageWidthMm = 210;
+      let pageHeightMm = 297;
+
+      if (activeFile && activeFile.pdfJsDoc) {
+        await renderPdfPageToCanvas(activeFile, context.page, canvas, mockContent, sheet);
+        pageWidthMm = appState.lastRenderedPageDimsMm.widthMm;
+        pageHeightMm = appState.lastRenderedPageDimsMm.heightMm;
+      } else {
+        appState.lastRenderedPdfKey = null;
+        sheet.style.aspectRatio = '210 / 297';
+        canvas.classList.add('hidden');
+        mockContent.classList.remove('hidden');
+      }
+
+      const wmImgEl = document.getElementById('watermarkPreviewImg');
+      const showWatermarkOnPage = cfg.watermarkEnabled && (cfg.watermarkIncludeFirstPage || context.page > 1);
+      if (showWatermarkOnPage) {
+        wmImgEl.classList.remove('hidden');
+        const offsetXPercent = (cfg.watermarkX / pageWidthMm) * 100;
+        const offsetYPercent = (cfg.watermarkY / pageHeightMm) * 100;
+        wmImgEl.style.width = `${cfg.watermarkScale}%`;
+        wmImgEl.style.opacity = `${cfg.watermarkDensity / 100}`;
+        wmImgEl.style.transform = `translate(calc(-50% + ${offsetXPercent}%), calc(-50% - ${offsetYPercent}%))`;
+      } else {
+        wmImgEl.classList.add('hidden');
+      }
+
+      const overlayHeader = document.getElementById('overlayHeader');
+      const overlayFooter = document.getElementById('overlayFooter');
+
+      const hideOnThisPage = cfg.skipFirstPage && context.page === 1;
+      overlayHeader.style.opacity = hideOnThisPage ? '0.15' : '1';
+      overlayFooter.style.opacity = hideOnThisPage ? '0.15' : '1';
+
+      const padXPercent = Math.min(35, (cfg.marginX / pageWidthMm) * 100);
+      const posYPercent = Math.min(25, (cfg.marginY / pageHeightMm) * 100);
+
+      const sheetRenderedWidth = sheet.clientWidth || 350;
+      const pageWidthPt = pageWidthMm * MM_TO_PT;
+      const scaledFontPx = Math.max(6, (cfg.fontSize * sheetRenderedWidth) / pageWidthPt);
+
+      const fontCssMap = {
+        Helvetica: 'Helvetica, Arial, sans-serif',
+        TimesRoman: '"Times New Roman", Times, serif',
+        Courier: '"Courier New", Courier, monospace'
+      };
+
+      const isBold = cfg.fontStyle.includes('bold');
+      const isItalic = cfg.fontStyle.includes('italic');
+
+      [overlayHeader, overlayFooter].forEach(bar => {
+        bar.style.paddingLeft = `${padXPercent}%`;
+        bar.style.paddingRight = `${padXPercent}%`;
+        bar.style.fontFamily = fontCssMap[cfg.fontFamily] || fontCssMap.Helvetica;
+        bar.style.fontSize = `${scaledFontPx}px`;
+        bar.style.fontWeight = isBold ? '700' : '400';
+        bar.style.fontStyle = isItalic ? 'italic' : 'normal';
+        bar.style.color = cfg.textColor;
+      });
+
+      overlayHeader.style.top = `${posYPercent}%`;
+      overlayFooter.style.bottom = `${posYPercent}%`;
+
+      const fCenterEl = document.getElementById('prevFooterCenter');
+      const hCenterEl = document.getElementById('prevHeaderCenter');
+      if (cfg.centerAlignmentMode === 'left_offset') {
+        fCenterEl.classList.add('flex-1', 'text-left', 'pl-4');
+        fCenterEl.classList.remove('text-center');
+        hCenterEl.classList.add('flex-1', 'text-left', 'pl-4');
+        hCenterEl.classList.remove('text-center');
+      } else {
+        fCenterEl.classList.remove('flex-1', 'text-left', 'pl-4');
+        fCenterEl.classList.add('text-center');
+        hCenterEl.classList.remove('flex-1', 'text-left', 'pl-4');
+        hCenterEl.classList.add('text-center');
+      }
+
+      document.getElementById('prevHeaderLeft').textContent = resolvePlaceholders(cfg.headerLeft, context);
+      document.getElementById('prevHeaderCenter').textContent = resolvePlaceholders(cfg.headerCenter, context);
+      document.getElementById('prevHeaderRight').textContent = resolvePlaceholders(cfg.headerRight, context);
+
+      document.getElementById('prevFooterLeft').textContent = resolvePlaceholders(cfg.footerLeft, context);
+      document.getElementById('prevFooterCenter').textContent = resolvePlaceholders(cfg.footerCenter, context);
+      document.getElementById('prevFooterRight').textContent = resolvePlaceholders(cfg.footerRight, context);
+    }
+
+    document.querySelectorAll('.config-input').forEach(el => {
+      el.addEventListener('input', updatePreview);
+      el.addEventListener('change', updatePreview);
+    });
+    window.addEventListener('resize', updatePreview);
+
+    /**
+     * Konversi warna Hex (#RRGGBB) menjadi warna RGB PDF-Lib (0..1)
+     */
+    function hexToPdfRgb(hex) {
+      const clean = String(hex || '#334155').replace('#', '');
+      const fullHex = clean.length === 3
+        ? clean.split('').map(c => c + c).join('')
+        : clean.padEnd(6, '0');
+      const r = parseInt(fullHex.slice(0, 2), 16) / 255;
+      const g = parseInt(fullHex.slice(2, 4), 16) / 255;
+      const b = parseInt(fullHex.slice(4, 6), 16) / 255;
+      return PDFLib.rgb(isNaN(r) ? 0.2 : r, isNaN(g) ? 0.25 : g, isNaN(b) ? 0.33 : b);
+    }
+
+    /**
+     * Menyematkan Font Standar PDF-Lib sesuai pilihan keluarga & gaya huruf
+     */
+    async function embedSelectedFont(pdfDoc, family, style) {
+      const { StandardFonts } = PDFLib;
+      const fontMap = {
+        Helvetica: {
+          normal: StandardFonts.Helvetica,
+          bold: StandardFonts.HelveticaBold,
+          italic: StandardFonts.HelveticaOblique,
+          bolditalic: StandardFonts.HelveticaBoldOblique
+        },
+        TimesRoman: {
+          normal: StandardFonts.TimesRoman,
+          bold: StandardFonts.TimesRomanBold,
+          italic: StandardFonts.TimesRomanItalic,
+          bolditalic: StandardFonts.TimesRomanBoldItalic
+        },
+        Courier: {
+          normal: StandardFonts.Courier,
+          bold: StandardFonts.CourierBold,
+          italic: StandardFonts.CourierOblique,
+          bolditalic: StandardFonts.CourierBoldOblique
+        }
+      };
+      const selectedFamily = fontMap[family] || fontMap.Helvetica;
+      const fontEnum = selectedFamily[style] || selectedFamily.normal;
+      return await pdfDoc.embedFont(fontEnum);
+    }
+
+    /**
+     * Menggambar Watermark Logo Sekolah pada Halaman PDF
+     */
+    function stampPageWatermark(page, embeddedImage, cfg, pageNumberInFile) {
+      if (!cfg.watermarkEnabled || !embeddedImage) return;
+      if (!cfg.watermarkIncludeFirstPage && pageNumberInFile === 1) return;
+
+      const { width, height } = page.getSize();
+      const rotationAngle = page.getRotation().angle % 360;
+      const isRotated90or270 = rotationAngle === 90 || rotationAngle === 270;
+      const visualWidth = isRotated90or270 ? height : width;
+      const visualHeight = isRotated90or270 ? width : height;
+
+      const targetWidth = visualWidth * (cfg.watermarkScale / 100);
+      const aspectRatio = embeddedImage.height / embeddedImage.width;
+      const targetHeight = targetWidth * aspectRatio;
+
+      const offsetXPt = cfg.watermarkX * MM_TO_PT;
+      const offsetYPt = cfg.watermarkY * MM_TO_PT;
+      const vx = visualWidth / 2 - targetWidth / 2 + offsetXPt;
+      const vy = visualHeight / 2 - targetHeight / 2 + offsetYPt;
+
+      let px = vx;
+      let py = vy;
+      let rotate = PDFLib.degrees(0);
+
+      if (rotationAngle === 90) {
+        px = width - vy;
+        py = vx;
+        rotate = PDFLib.degrees(90);
+      } else if (rotationAngle === 180) {
+        px = width - vx;
+        py = height - vy;
+        rotate = PDFLib.degrees(180);
+      } else if (rotationAngle === 270) {
+        px = vy;
+        py = height - vx;
+        rotate = PDFLib.degrees(270);
+      }
+
+      page.drawImage(embeddedImage, {
+        x: px,
+        y: py,
+        width: targetWidth,
+        height: targetHeight,
+        opacity: Math.max(0.01, Math.min(1, cfg.watermarkDensity / 100)),
+        rotate
+      });
+    }
+
+    /**
+     * Menggambar Teks Header & Footer ke Halaman PDF
+     */
+    function stampPageHeaderFooter(page, font, cfg, context) {
+      if (cfg.skipFirstPage && context.page === 1) return;
+
+      const { width, height } = page.getSize();
+      const rotationAngle = page.getRotation().angle % 360;
+      const color = hexToPdfRgb(cfg.textColor);
+      const size = cfg.fontSize;
+      const marginXPt = cfg.marginX * MM_TO_PT;
+      const marginYPt = cfg.marginY * MM_TO_PT;
+
+      const hLeft = sanitizeWinAnsi(resolvePlaceholders(cfg.headerLeft, context));
+      const hCenter = sanitizeWinAnsi(resolvePlaceholders(cfg.headerCenter, context));
+      const hRight = sanitizeWinAnsi(resolvePlaceholders(cfg.headerRight, context));
+
+      const fLeft = sanitizeWinAnsi(resolvePlaceholders(cfg.footerLeft, context));
+      const fCenter = sanitizeWinAnsi(resolvePlaceholders(cfg.footerCenter, context));
+      const fRight = sanitizeWinAnsi(resolvePlaceholders(cfg.footerRight, context));
+
+      const isRotated90or270 = rotationAngle === 90 || rotationAngle === 270;
+      const visualWidth = isRotated90or270 ? height : width;
+      const visualHeight = isRotated90or270 ? width : height;
+
+      const drawVisualText = (text, vx, vy) => {
+        if (!text) return;
+        let px = vx;
+        let py = vy;
+        let rotate = PDFLib.degrees(0);
+
+        if (rotationAngle === 90) {
+          px = width - vy;
+          py = vx;
+          rotate = PDFLib.degrees(90);
+        } else if (rotationAngle === 180) {
+          px = width - vx;
+          py = height - vy;
+          rotate = PDFLib.degrees(180);
+        } else if (rotationAngle === 270) {
+          px = vy;
+          py = height - vx;
+          rotate = PDFLib.degrees(270);
+        }
+
+        page.drawText(text, {
+          x: px,
+          y: py,
+          size,
+          font,
+          color,
+          rotate
+        });
+      };
+
+      const renderRow = (leftText, centerText, rightText, vy) => {
+        let leftWidth = 0;
+        if (leftText) {
+          leftWidth = font.widthOfTextAtSize(leftText, size);
+          drawVisualText(leftText, marginXPt, vy);
+        }
+
+        if (centerText) {
+          const centerWidth = font.widthOfTextAtSize(centerText, size);
+          let cx;
+          if (cfg.centerAlignmentMode === 'left_offset') {
+            const gap = leftText ? 28 : 0;
+            cx = marginXPt + leftWidth + gap;
+          } else {
+            cx = (visualWidth - centerWidth) / 2;
+          }
+          drawVisualText(centerText, cx, vy);
+        }
+
+        if (rightText) {
+          const rightWidth = font.widthOfTextAtSize(rightText, size);
+          const rx = Math.max(marginXPt, visualWidth - marginXPt - rightWidth);
+          drawVisualText(rightText, rx, vy);
+        }
+      };
+
+      const headerY = visualHeight - marginYPt - size * 0.75;
+      renderRow(hLeft, hCenter, hRight, headerY);
+
+      const footerY = marginYPt;
+      renderRow(fLeft, fCenter, fRight, footerY);
+    }
+
+    /**
+     * Helper Terpadu: Membangun 1 Dokumen PDF Gabungan yang Sudah Diberi Header/Footer & Watermark
+     */
+    async function buildStampedMergedPdfBytes(onProgress = () => {}) {
+      const cfg = getCurrentConfig();
+      const totalFiles = appState.files.length;
+      const globalTotalPages = appState.files.reduce((sum, f) => sum + f.pageCount, 0);
+      let globalPageCounter = 0;
+
+      let watermarkPngBytes = null;
+      if (cfg.watermarkEnabled) {
+        onProgress(3, 'Menyiapkan logo watermark sekolah...');
+        watermarkPngBytes = await getPreparedWatermarkPngBytes();
+      }
+
+      const mergedPdf = await PDFLib.PDFDocument.create();
+      const font = await embedSelectedFont(mergedPdf, cfg.fontFamily, cfg.fontStyle);
+      const embeddedWatermark = watermarkPngBytes
+        ? await mergedPdf.embedPng(watermarkPngBytes)
+        : null;
+
+      for (let fIdx = 0; fIdx < totalFiles; fIdx++) {
+        const item = appState.files[fIdx];
+        const splitParts = splitFileNameParts(item.baseName, cfg.splitDelimiter, cfg.splitMode);
+        onProgress(
+          (fIdx / totalFiles) * 90,
+          `Memproses (${fIdx + 1}/${totalFiles}): ${item.fileName}`
+        );
+
+        await new Promise(r => setTimeout(r, 8));
+
+        const srcPdf = await PDFLib.PDFDocument.load(item.arrayBuffer, { ignoreEncryption: true });
+        const pageIndices = srcPdf.getPageIndices();
+        const copiedPages = await mergedPdf.copyPages(srcPdf, pageIndices);
+
+        copiedPages.forEach((copiedPage, pIdx) => {
+          globalPageCounter++;
+          mergedPdf.addPage(copiedPage);
+          stampPageWatermark(copiedPage, embeddedWatermark, cfg, pIdx + 1);
+          stampPageHeaderFooter(copiedPage, font, cfg, {
+            page: pIdx + 1,
+            total: item.pageCount,
+            filename: item.baseName,
+            studentName: splitParts.studentName,
+            reportName: splitParts.reportName,
+            globalPage: globalPageCounter,
+            globalTotal: globalTotalPages
+          });
+        });
+      }
+
+      onProgress(95, 'Menyusun dokumen PDF akhir...');
+      const mergedBytes = await mergedPdf.save();
+      return { mergedBytes, totalFiles, globalTotalPages };
+    }
+
+    /**
+     * Proses Utama: Stamping Header/Footer & Penggabungan (atau ZIP Terpisah)
+     */
+    async function processAndDownload(mergeIntoSinglePdf = true) {
+      if (appState.isProcessing) return;
+
+      if (appState.files.length === 0) {
+        showToast('Silakan unggah minimal 1 file PDF rapor terlebih dahulu.', 'warning');
+        return;
+      }
+
+      appState.isProcessing = true;
+      const btnMerge = document.getElementById('btnMergeAndDownload');
+      const btnZip = document.getElementById('btnDownloadZip');
+      const btnPrint = document.getElementById('btnOpenPrintView');
+      const progressContainer = document.getElementById('progressContainer');
+      const progressBar = document.getElementById('progressBar');
+      const progressPercent = document.getElementById('progressPercent');
+      const progressLabel = document.getElementById('progressLabel');
+
+      btnMerge.disabled = true;
+      btnZip.disabled = true;
+      btnPrint.disabled = true;
+      btnMerge.classList.add('opacity-70');
+      progressContainer.classList.remove('hidden');
+
+      const updateProgress = (pct, label) => {
+        progressBar.style.width = `${pct}%`;
+        progressPercent.textContent = `${Math.round(pct)}%`;
+        progressLabel.textContent = label;
+      };
+
+      try {
+        if (mergeIntoSinglePdf) {
+          const { mergedBytes, totalFiles, globalTotalPages } = await buildStampedMergedPdfBytes(updateProgress);
+          await new Promise(r => setTimeout(r, 15));
+
+          let outName = document.getElementById('outputFileName').value.trim();
+          if (!outName) outName = 'Rapor_Gabungan_SMP_Islam_Plus_Baitul_Maal.pdf';
+          if (!outName.toLowerCase().endsWith('.pdf')) outName += '.pdf';
+
+          triggerBrowserDownload(mergedBytes, outName, 'application/pdf');
+          updateProgress(100, 'Selesai!');
+          showToast(`Berhasil menggabungkan ${totalFiles} file (${globalTotalPages} halaman) menjadi 1 PDF!`, 'success');
+        } else {
+          if (!window.JSZip) {
+            throw new Error('Pustaka JSZip gagal dimuat. Periksa koneksi internet Anda.');
+          }
+
+          const cfg = getCurrentConfig();
+          const totalFiles = appState.files.length;
+          const globalTotalPages = appState.files.reduce((sum, f) => sum + f.pageCount, 0);
+          let globalPageCounter = 0;
+
+          let watermarkPngBytes = null;
+          if (cfg.watermarkEnabled) {
+            updateProgress(3, 'Menyiapkan logo watermark sekolah...');
+            watermarkPngBytes = await getPreparedWatermarkPngBytes();
+          }
+
+          const zip = new JSZip();
+
+          for (let fIdx = 0; fIdx < totalFiles; fIdx++) {
+            const item = appState.files[fIdx];
+            const splitParts = splitFileNameParts(item.baseName, cfg.splitDelimiter, cfg.splitMode);
+            updateProgress(
+              (fIdx / totalFiles) * 90,
+              `Memproses (${fIdx + 1}/${totalFiles}): ${item.fileName}`
+            );
+            await new Promise(r => setTimeout(r, 8));
+
+            const singlePdf = await PDFLib.PDFDocument.load(item.arrayBuffer, { ignoreEncryption: true });
+            const font = await embedSelectedFont(singlePdf, cfg.fontFamily, cfg.fontStyle);
+            const embeddedWatermark = watermarkPngBytes
+              ? await singlePdf.embedPng(watermarkPngBytes)
+              : null;
+            const pages = singlePdf.getPages();
+
+            pages.forEach((page, pIdx) => {
+              globalPageCounter++;
+              stampPageWatermark(page, embeddedWatermark, cfg, pIdx + 1);
+              stampPageHeaderFooter(page, font, cfg, {
+                page: pIdx + 1,
+                total: item.pageCount,
+                filename: item.baseName,
+                studentName: splitParts.studentName,
+                reportName: splitParts.reportName,
+                globalPage: globalPageCounter,
+                globalTotal: globalTotalPages
+              });
+            });
+
+            const singleBytes = await singlePdf.save();
+            zip.file(item.fileName, singleBytes);
+          }
+
+          updateProgress(95, 'Mengemas file ZIP...');
+          const zipBlob = await zip.generateAsync({ type: 'blob' });
+          triggerBrowserDownload(zipBlob, 'Rapor_Siswa_Bernomor_SMP_Baitul_Maal.zip', 'application/zip');
+          updateProgress(100, 'Selesai!');
+          showToast(`Berhasil mengunduh ${totalFiles} file PDF dalam arsip ZIP!`, 'success');
+        }
+      } catch (err) {
+        console.error('Terjadi kesalahan pemrosesan:', err);
+        showToast(`Terjadi kesalahan: ${err.message || 'Gagal memproses PDF'}`, 'error');
+      } finally {
+        appState.isProcessing = false;
+        btnMerge.disabled = false;
+        btnZip.disabled = false;
+        btnPrint.disabled = false;
+        btnMerge.classList.remove('opacity-70');
+        setTimeout(() => {
+          progressContainer.classList.add('hidden');
+          progressBar.style.width = '0%';
+        }, 2000);
+      }
+    }
+
+    /**
+     * =========================================================================
+     * HALAMAN PRINT / CETAK RAPOR & KOTAK DIALOG PRINTER PROPERTIES
+     * =========================================================================
+     */
+
+    async function openPrintWorkspace() {
+      if (appState.isProcessing) return;
+
+      if (appState.files.length === 0) {
+        showToast('Silakan unggah minimal 1 file PDF rapor terlebih dahulu sebelum mencetak.', 'warning');
+        return;
+      }
+
+      appState.isProcessing = true;
+      const btnPrint = document.getElementById('btnOpenPrintView');
+      const progressContainer = document.getElementById('progressContainer');
+      const progressBar = document.getElementById('progressBar');
+      const progressPercent = document.getElementById('progressPercent');
+      const progressLabel = document.getElementById('progressLabel');
+
+      btnPrint.disabled = true;
+      progressContainer.classList.remove('hidden');
+
+      const updateProgress = (pct, label) => {
+        progressBar.style.width = `${pct}%`;
+        progressPercent.textContent = `${Math.round(pct)}%`;
+        progressLabel.textContent = label;
+      };
+
+      try {
+        const { mergedBytes, globalTotalPages } = await buildStampedMergedPdfBytes(updateProgress);
+        updateProgress(98, 'Menyiapkan halaman pratinjau cetak...');
+
+        const pdfJsDoc = await pdfjsLib.getDocument({ data: mergedBytes.slice(0) }).promise;
+        appState.printDocBytes = mergedBytes;
+        appState.printPdfJsDoc = pdfJsDoc;
+        appState.printTotalPages = pdfJsDoc.numPages || globalTotalPages;
+        appState.printCurrentPage = 1;
+
+        document.getElementById('printHeaderDocSummary').textContent =
+          `${appState.printTotalPages} Halaman Siap Cetak (Ber-Footer & Watermark)`;
+
+        syncPrintWorkspaceUI();
+        document.getElementById('printWorkspaceModal').classList.remove('hidden');
+        document.body.classList.add('overflow-hidden');
+
+        await renderPrintPreviewPage();
+      } catch (err) {
+        console.error('Gagal membuka halaman print:', err);
+        showToast(`Gagal menyiapkan pratinjau cetak: ${err.message}`, 'error');
+      } finally {
+        appState.isProcessing = false;
+        btnPrint.disabled = false;
+        setTimeout(() => {
+          progressContainer.classList.add('hidden');
+          progressBar.style.width = '0%';
+        }, 800);
+      }
+    }
+
+    function closePrintWorkspace() {
+      document.getElementById('printWorkspaceModal').classList.add('hidden');
+      document.body.classList.remove('overflow-hidden');
+    }
+
+    function openProcessedPdfInNewTab() {
+      if (!appState.printDocBytes) return;
+      const blob = new Blob([appState.printDocBytes], { type: 'application/pdf' });
+      const url = URL.createObjectURL(blob);
+      window.open(url, '_blank', 'noopener,noreferrer');
+    }
+
+    function handleBeforePrintTool(toolKey) {
+      if (toolKey === 'read_mode') {
+        appState.printReadExpanded = !appState.printReadExpanded;
+        const canvas = document.getElementById('printPreviewCanvas');
+        canvas.style.maxHeight = appState.printReadExpanded ? '78vh' : '64vh';
+        showToast(
+          appState.printReadExpanded
+            ? 'Mode Baca diperbesar untuk memeriksa detail nilai rapor.'
+            : 'Ukuran pratinjau dikembalikan ke normal.',
+          'info'
+        );
+        return;
+      }
+
+      const labels = {
+        fill_form: 'Seluruh data siswa dan nomor halaman footer sudah otomatis terisi pada rapor.',
+        add_signature: 'Tanda tangan kepala sekolah & wali kelas mengikuti dokumen PDF asli.',
+        review_markup: 'Periksa kesesuaian footer dan posisi watermark pada pratinjau di sebelah kanan.'
+      };
+      showToast(labels[toolKey] || 'Fitur siap digunakan.', 'info');
+    }
+
+    function onPrinterSelectionChange(printerName) {
+      appState.printerSettings.printerName = printerName;
+      document.getElementById('printPrinterStatus').textContent = 'Ready.';
+    }
+
+    function syncCopiesFromPrintPage(val) {
+      const copies = Math.max(1, Math.min(99, parseInt(val, 10) || 1));
+      appState.printerSettings.copies = copies;
+      document.getElementById('printCopiesInput').value = copies;
+      document.getElementById('propCopiesInput').value = copies;
+    }
+
+    function onPrintRangeModeChange(mode) {
+      appState.printerSettings.rangeMode = mode;
+      const sub = document.getElementById('printRangeSubtext');
+      const input = document.getElementById('printCustomPagesInput');
+      if (mode === 'all') {
+        sub.textContent = 'The whole thing';
+        input.value = '';
+      } else if (mode === 'current') {
+        sub.textContent = `Page ${appState.printCurrentPage} only`;
+        input.value = String(appState.printCurrentPage);
+      } else {
+        sub.textContent = 'Custom page range';
+        input.focus();
+      }
+    }
+
+    function onCustomPagesInputChange(val) {
+      const trimmed = val.trim();
+      appState.printerSettings.customRangeText = trimmed;
+      const select = document.getElementById('printRangeModeSelect');
+      const sub = document.getElementById('printRangeSubtext');
+      if (trimmed) {
+        appState.printerSettings.rangeMode = 'custom';
+        select.value = 'custom';
+        sub.textContent = `Pages: ${trimmed}`;
+      } else {
+        appState.printerSettings.rangeMode = 'all';
+        select.value = 'all';
+        sub.textContent = 'The whole thing';
+      }
+    }
+
+    function togglePrintCollate() {
+      appState.printerSettings.collate = !appState.printerSettings.collate;
+      syncPrintWorkspaceUI();
+    }
+
+    function onPrintScalingChange(val) {
+      appState.printerSettings.pageScaling = val;
+      const sub = document.getElementById('printScalingSubtext');
+      const zoomEl = document.getElementById('printMetaZoom');
+      if (val === 'actual') {
+        sub.textContent = 'Actual size (100%)';
+        zoomEl.textContent = '100%';
+      } else if (val === 'fit') {
+        sub.textContent = 'Fit to printable area';
+        zoomEl.textContent = '96%';
+      } else {
+        sub.textContent = 'Shrink to fit printable area';
+        zoomEl.textContent = '91%';
+      }
+    }
+
+    function syncPrintWorkspaceUI() {
+      const s = appState.printerSettings;
+      document.getElementById('printPrinterSelect').value = s.printerName;
+      document.getElementById('printCopiesInput').value = s.copies;
+      document.getElementById('printRangeModeSelect').value = s.rangeMode;
+      document.getElementById('printPageScalingSelect').value = s.pageScaling;
+
+      document.getElementById('printCollateTitle').textContent = s.collate ? 'Collated' : 'Uncollated';
+      document.getElementById('printCollateSub').innerHTML = s.collate
+        ? '1,2,3 &nbsp; 1,2,3 &nbsp; 1,2,3'
+        : '1,1,1 &nbsp; 2,2,2 &nbsp; 3,3,3';
+
+      const paperInfo = PAPER_DIMENSIONS_INCHES[s.documentSize] || PAPER_DIMENSIONS_INCHES.A4;
+      const paperLabel = s.orientation === 'landscape'
+        ? `${paperInfo.hIn.toFixed(1)} x ${paperInfo.wIn.toFixed(1)} in`
+        : paperInfo.label;
+      document.getElementById('printMetaPaperSize').textContent = paperLabel;
+
+      const canvas = document.getElementById('printPreviewCanvas');
+      canvas.style.filter = s.colorMode === 'grayscale' ? 'grayscale(100%)' : 'none';
+    }
+
+    function changePrintPreviewPage(delta) {
+      const next = appState.printCurrentPage + delta;
+      if (next >= 1 && next <= appState.printTotalPages) {
+        appState.printCurrentPage = next;
+        if (appState.printerSettings.rangeMode === 'current') {
+          document.getElementById('printRangeSubtext').textContent = `Page ${next} only`;
+          document.getElementById('printCustomPagesInput').value = String(next);
+        }
+        renderPrintPreviewPage();
+      }
+    }
+
+    async function renderPrintPreviewPage() {
+      if (!appState.printPdfJsDoc) return;
+
+      const pageNum = appState.printCurrentPage;
+      const total = appState.printTotalPages;
+      document.getElementById('printPageIndicatorText').textContent = `Halaman ${pageNum} dari ${total}`;
+      document.getElementById('printPrevPageBtn').disabled = pageNum <= 1;
+      document.getElementById('printNextPageBtn').disabled = pageNum >= total;
+
+      const renderSeq = ++appState.printRenderSeq;
+      if (appState.printActiveRenderTask) {
+        try {
+          appState.printActiveRenderTask.cancel();
+        } catch (_) {}
+      }
+      if (appState.printActiveRenderPromise) {
+        try {
+          await appState.printActiveRenderPromise;
+        } catch (_) {}
+      }
+      if (renderSeq !== appState.printRenderSeq) return;
+
+      try {
+        const pdfPage = await appState.printPdfJsDoc.getPage(pageNum);
+        if (renderSeq !== appState.printRenderSeq) return;
+
+        const baseVp = pdfPage.getViewport({ scale: 1 });
+        const docWIn = (baseVp.width / 72).toFixed(1);
+        const docHIn = (baseVp.height / 72).toFixed(1);
+        document.getElementById('printMetaDocumentSize').textContent = `${docWIn} x ${docHIn} in`;
+
+        const scale = 1.65;
+        const viewport = pdfPage.getViewport({ scale });
+        const canvas = document.getElementById('printPreviewCanvas');
+        canvas.width = viewport.width;
+        canvas.height = viewport.height;
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        const task = pdfPage.render({ canvasContext: ctx, viewport });
+        appState.printActiveRenderTask = task;
+        appState.printActiveRenderPromise = task.promise;
+        await task.promise;
+      } catch (err) {
+        if (err && err.name !== 'RenderingCancelledException') {
+          console.error('Gagal merender pratinjau halaman cetak:', err);
+        }
+      } finally {
+        if (renderSeq === appState.printRenderSeq) {
+          appState.printActiveRenderTask = null;
+          appState.printActiveRenderPromise = null;
+        }
+      }
+    }
+
+    /**
+     * Kontrol Kotak Dialog Printer Properties
+     */
+    function openPrinterPropertiesModal() {
+      const s = appState.printerSettings;
+      document.getElementById('propsDialogTitle').textContent = `${s.printerName} Properties`;
+      document.getElementById('propDocumentSize').value = s.documentSize;
+      document.getElementById('propPaperType').value = s.paperType;
+      document.getElementById('propQuality').value = s.quality;
+      document.getElementById('propTwoSided').value = s.twoSided;
+      document.getElementById('propMultiPage').value = s.multiPage;
+      document.getElementById('propCopiesInput').value = s.copies;
+      document.getElementById('propCollate').checked = s.collate;
+      document.getElementById('propReverseOrder').checked = s.reverseOrder;
+      document.getElementById('propQuietMode').value = s.quietMode;
+
+      const orientRadios = document.querySelectorAll('input[name="propOrientation"]');
+      orientRadios.forEach(r => { r.checked = r.value === s.orientation; });
+
+      const colorRadios = document.querySelectorAll('input[name="propColorMode"]');
+      colorRadios.forEach(r => { r.checked = r.value === s.colorMode; });
+
+      highlightDriverPresetRow(s.preset);
+      updateDriverVisualPreview();
+      switchPrinterPropsTab('main');
+      document.getElementById('printerPropertiesModal').classList.remove('hidden');
+    }
+
+    function closePrinterPropertiesModal() {
+      document.getElementById('printerPropertiesModal').classList.add('hidden');
+    }
+
+    function switchPrinterPropsTab(tabKey) {
+      const tabs = ['main', 'more', 'maint'];
+      tabs.forEach(key => {
+        const btn = document.getElementById(`propTabBtn${key.charAt(0).toUpperCase() + key.slice(1)}`);
+        const content = document.getElementById(`propTabContent${key.charAt(0).toUpperCase() + key.slice(1)}`);
+        const isActive = key === tabKey;
+        if (btn) {
+          btn.className = isActive
+            ? 'px-3 py-1 bg-white border-t border-l border-r border-slate-300 -mb-px font-medium text-slate-900 cursor-pointer'
+            : 'px-3 py-1 bg-[#e1e1e1] hover:bg-[#e9e9e9] border-t border-r border-slate-300 text-slate-700 cursor-pointer';
+        }
+        if (content) {
+          content.classList.toggle('hidden', !isActive);
+        }
+      });
+    }
+
+    function highlightDriverPresetRow(presetKey) {
+      document.querySelectorAll('.preset-row').forEach(btn => {
+        const active = btn.dataset.preset === presetKey;
+        btn.classList.toggle('bg-sky-100', active);
+        btn.classList.toggle('font-medium', active);
+      });
+    }
+
+    function selectDriverPreset(presetKey) {
+      appState.printerSettings.preset = presetKey;
+      highlightDriverPresetRow(presetKey);
+
+      const presetConfigs = {
+        fast: { quality: 'Draft', colorMode: 'color', multiPage: 'Off' },
+        standard: { quality: 'Standard', colorMode: 'color', multiPage: 'Off' },
+        high: { quality: 'High', colorMode: 'color', multiPage: 'Off' },
+        '2up': { quality: 'Standard', colorMode: 'color', multiPage: '2-Up' },
+        fast_gray: { quality: 'Draft', colorMode: 'grayscale', multiPage: 'Off' },
+        gray: { quality: 'Standard', colorMode: 'grayscale', multiPage: 'Off' }
+      };
+
+      const cfg = presetConfigs[presetKey];
+      if (cfg) {
+        document.getElementById('propQuality').value = cfg.quality;
+        document.getElementById('propMultiPage').value = cfg.multiPage;
+        document.querySelectorAll('input[name="propColorMode"]').forEach(r => {
+          r.checked = r.value === cfg.colorMode;
+        });
+      }
+      updateDriverVisualPreview();
+    }
+
+    function updateDriverVisualPreview() {
+      const orientEl = document.querySelector('input[name="propOrientation"]:checked');
+      const colorEl = document.querySelector('input[name="propColorMode"]:checked');
+      const collateChecked = document.getElementById('propCollate').checked;
+      const reverseChecked = document.getElementById('propReverseOrder').checked;
+
+      const isLandscape = orientEl && orientEl.value === 'landscape';
+      const isGrayscale = colorEl && colorEl.value === 'grayscale';
+
+      const pageBox = document.getElementById('driverVisualPageBox');
+      const colorBar = document.getElementById('driverVisualColorBar');
+      const orderText = document.getElementById('driverVisualOrderText');
+
+      if (pageBox) {
+        pageBox.className = isLandscape
+          ? 'w-16 h-12 border-2 border-amber-500 bg-white shadow-xs p-1.5 flex flex-col justify-between transition-all'
+          : 'w-12 h-16 border-2 border-amber-500 bg-white shadow-xs p-1.5 flex flex-col justify-between transition-all';
+      }
+      if (colorBar) {
+        colorBar.className = isGrayscale
+          ? 'h-3 w-full bg-gradient-to-r from-slate-800 via-slate-500 to-slate-200'
+          : 'h-3 w-full bg-gradient-to-r from-red-500 via-yellow-400 via-green-500 to-blue-600';
+      }
+      if (orderText) {
+        if (reverseChecked) {
+          orderText.textContent = collateChecked ? '[1][2][3]' : '[3][3][3]';
+        } else {
+          orderText.textContent = collateChecked ? '[3][2][1]' : '[1][1][1]';
+        }
+      }
+    }
+
+    function restoreDriverDefaults() {
+      document.getElementById('propDocumentSize').value = 'A4';
+      document.getElementById('propPaperType').value = 'Plain paper';
+      document.getElementById('propQuality').value = 'Standard';
+      document.getElementById('propTwoSided').value = 'Off';
+      document.getElementById('propMultiPage').value = 'Off';
+      document.getElementById('propCopiesInput').value = 1;
+      document.getElementById('propCollate').checked = true;
+      document.getElementById('propReverseOrder').checked = false;
+      document.getElementById('propQuietMode').value = 'Off';
+      document.querySelectorAll('input[name="propOrientation"]').forEach(r => { r.checked = r.value === 'portrait'; });
+      document.querySelectorAll('input[name="propColorMode"]').forEach(r => { r.checked = r.value === 'color'; });
+      selectDriverPreset('standard');
+      showToast('Pengaturan Printer Properties dikembalikan ke default.', 'info');
+    }
+
+    function showCurrentDriverSettingsSummary() {
+      const size = document.getElementById('propDocumentSize').value;
+      const orient = document.querySelector('input[name="propOrientation"]:checked')?.value || 'portrait';
+      const paper = document.getElementById('propPaperType').value;
+      const quality = document.getElementById('propQuality').value;
+      const color = document.querySelector('input[name="propColorMode"]:checked')?.value || 'color';
+      showToast(`Driver: ${size} (${orient}), ${paper}, Quality: ${quality}, ${color.toUpperCase()}`, 'info');
+    }
+
+    function applyPrinterProperties() {
+      const s = appState.printerSettings;
+      s.documentSize = document.getElementById('propDocumentSize').value;
+      s.orientation = document.querySelector('input[name="propOrientation"]:checked')?.value || 'portrait';
+      s.paperType = document.getElementById('propPaperType').value;
+      s.quality = document.getElementById('propQuality').value;
+      s.colorMode = document.querySelector('input[name="propColorMode"]:checked')?.value || 'color';
+      s.twoSided = document.getElementById('propTwoSided').value;
+      s.multiPage = document.getElementById('propMultiPage').value;
+      s.copies = Math.max(1, Math.min(99, parseInt(document.getElementById('propCopiesInput').value, 10) || 1));
+      s.collate = document.getElementById('propCollate').checked;
+      s.reverseOrder = document.getElementById('propReverseOrder').checked;
+      s.quietMode = document.getElementById('propQuietMode').value;
+
+      syncPrintWorkspaceUI();
+      closePrinterPropertiesModal();
+      showToast('Pengaturan Printer Properties diterapkan.', 'success');
+    }
+
+    /**
+     * Parsing Rentang Halaman Cetak (misal: "1-3, 5, 8-10")
+     */
+    function parseTargetPageNumbers(totalPages) {
+      const s = appState.printerSettings;
+      let pages = [];
+
+      if (s.rangeMode === 'current') {
+        pages = [appState.printCurrentPage];
+      } else if (s.rangeMode === 'custom' && s.customRangeText) {
+        const set = new Set();
+        const tokens = s.customRangeText.split(',');
+        for (const token of tokens) {
+          const part = token.trim();
+          if (!part) continue;
+          if (part.includes('-')) {
+            const [aStr, bStr] = part.split('-');
+            const start = Math.max(1, parseInt(aStr, 10) || 1);
+            const end = Math.min(totalPages, parseInt(bStr, 10) || totalPages);
+            for (let p = Math.min(start, end); p <= Math.max(start, end); p++) {
+              set.add(p);
+            }
+          } else {
+            const p = parseInt(part, 10);
+            if (p >= 1 && p <= totalPages) set.add(p);
+          }
+        }
+        pages = Array.from(set).sort((a, b) => a - b);
+      }
+
+      if (pages.length === 0) {
+        pages = Array.from({ length: totalPages }, (_, i) => i + 1);
+      }
+
+      if (s.reverseOrder) {
+        pages.reverse();
+      }
+
+      return pages;
+    }
+
+    /**
+     * Eksekusi Pencetakan Fisik / Browser Print dengan Halaman Bernomor & Ber-Watermark
+     */
+    async function executePhysicalPrint() {
+      if (!appState.printPdfJsDoc) {
+        showToast('Dokumen cetak belum siap.', 'warning');
+        return;
+      }
+
+      const btnExec = document.getElementById('btnExecutePrint');
+      btnExec.disabled = true;
+      btnExec.classList.add('opacity-60');
+      showToast('Menyiapkan lembar cetak berkualitas tinggi...', 'info');
+
+      try {
+        const s = appState.printerSettings;
+        const pageList = parseTargetPageNumbers(appState.printTotalPages);
+        const outputArea = document.getElementById('printOutputArea');
+        outputArea.innerHTML = '';
+
+        // Atur @page sesuai Document Size & Orientation di Printer Properties
+        const paperSpec = PAPER_DIMENSIONS_INCHES[s.documentSize] || PAPER_DIMENSIONS_INCHES.A4;
+        const pageStyleEl = document.getElementById('dynamicPagePrintStyle');
+        pageStyleEl.textContent = `@media print { @page { size: ${paperSpec.cssSize} ${s.orientation}; margin: 0; } }`;
+
+        // Render setiap halaman ke gambar beresolusi tinggi
+        const pageDataUrls = [];
+        const renderScale = s.quality === 'High' ? 2.4 : s.quality === 'Draft' ? 1.5 : 2.0;
+
+        for (const pageNum of pageList) {
+          const pdfPage = await appState.printPdfJsDoc.getPage(pageNum);
+          const viewport = pdfPage.getViewport({ scale: renderScale });
+          const offCanvas = document.createElement('canvas');
+          offCanvas.width = viewport.width;
+          offCanvas.height = viewport.height;
+          const ctx = offCanvas.getContext('2d');
+          await pdfPage.render({ canvasContext: ctx, viewport }).promise;
+          pageDataUrls.push(offCanvas.toDataURL('image/png'));
+        }
+
+        // Susun urutan salinan (Collated vs Uncollated)
+        const finalQueue = [];
+        const copies = Math.max(1, s.copies);
+        if (s.collate) {
+          for (let c = 0; c < copies; c++) {
+            finalQueue.push(...pageDataUrls);
+          }
+        } else {
+          for (const url of pageDataUrls) {
+            for (let c = 0; c < copies; c++) {
+              finalQueue.push(url);
+            }
+          }
+        }
+
+        for (const dataUrl of finalQueue) {
+          const sheetDiv = document.createElement('div');
+          sheetDiv.className = 'print-sheet-page';
+          const img = document.createElement('img');
+          img.src = dataUrl;
+          if (s.colorMode === 'grayscale') {
+            img.style.filter = 'grayscale(100%)';
+          }
+          if (s.pageScaling === 'actual') {
+            img.style.width = 'auto';
+          } else {
+            img.style.width = '100%';
+          }
+          sheetDiv.appendChild(img);
+          outputArea.appendChild(sheetDiv);
+        }
+
+        await new Promise(r => setTimeout(r, 120));
+        window.print();
+      } catch (err) {
+        console.error('Gagal mencetak dokumen:', err);
+        showToast(`Gagal menyiapkan pencetakan: ${err.message}`, 'error');
+      } finally {
+        btnExec.disabled = false;
+        btnExec.classList.remove('opacity-60');
+      }
+    }
+
+    /**
+     * Helper Unduh File ke Perangkat Pengguna
+     */
+    function triggerBrowserDownload(data, filename, mimeType) {
+      const blob = data instanceof Blob ? data : new Blob([data], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+    }
+
+    // Inisialisasi tampilan pratinjau awal saat halaman dimuat
+    window.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('centerAlignmentMode').value = 'left_offset';
+      updatePreview();
+    });
+  </script>
+</body>
+</html>
