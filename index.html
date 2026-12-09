@@ -88,7 +88,7 @@
       background-color: #ecfdf5 !important;
     }
 
-    /* Aturan khusus saat pencetakan fisik / Print to PDF browser */
+    /* Aturan khusus saat pencetakan fisik / Print to PDF browser (F4 210x330mm Portrait) */
     #printOutputArea {
       display: none;
     }
@@ -114,7 +114,8 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        width: 100%;
+        width: 100vw;
+        height: 100vh;
         margin: 0;
         padding: 0;
         overflow: hidden;
@@ -126,11 +127,19 @@
       .print-sheet-page img {
         display: block;
         max-width: 100%;
-        height: auto;
+        max-height: 100%;
+        object-fit: contain;
       }
     }
   </style>
-  <style id="dynamicPagePrintStyle"></style>
+  <style id="dynamicPagePrintStyle">
+    @media print {
+      @page {
+        size: 210mm 330mm portrait;
+        margin: 0;
+      }
+    }
+  </style>
 </head>
 <body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
 
@@ -826,7 +835,7 @@
           <div class="p-4 sm:p-5 bg-slate-200/70 flex flex-col items-center justify-center">
             <div
               id="paperPreviewSheet"
-              class="relative bg-white shadow-lg border border-slate-300 w-full max-w-[380px] aspect-[210/297] rounded-xs overflow-hidden select-none transition-all"
+              class="relative bg-white shadow-lg border border-slate-300 w-full max-w-[380px] aspect-[210/330] rounded-xs overflow-hidden select-none transition-all"
             >
               <!-- Canvas PDF asli (jika user mengunggah PDF) -->
               <canvas id="pdfPreviewCanvas" class="hidden w-full h-full object-contain"></canvas>
@@ -850,8 +859,8 @@
                       <div class="h-2.5 w-32 bg-slate-200 rounded"></div>
                       <div class="h-2 w-24 bg-slate-100 rounded"></div>
                     </div>
-                    <div class="h-6 w-16 bg-emerald-50 border border-emerald-200 rounded text-[8px] text-emerald-700 flex items-center justify-center font-semibold">
-                      CONTOH A4
+                    <div class="h-6 w-20 bg-emerald-50 border border-emerald-200 rounded text-[8px] text-emerald-700 flex items-center justify-center font-semibold">
+                      CONTOH F4
                     </div>
                   </div>
                   <div class="grid grid-cols-2 gap-2 pt-1">
@@ -990,8 +999,8 @@
   <!-- ==================== HALAMAN PRINT / CETAK RAPOR (NITRO PDF BACKSTAGE STYLE) ==================== -->
   <div id="printWorkspaceModal" class="hidden fixed inset-0 z-40 bg-[#f3f3f3] flex flex-col overflow-hidden">
     <!-- Top Bar Navigasi Kembali -->
-    <div class="bg-white border-b border-slate-300 px-4 py-2 flex items-center justify-between gap-3 shrink-0">
-      <div class="flex items-center gap-3">
+    <div class="bg-white border-b border-slate-300 px-4 py-2 flex flex-wrap items-center justify-between gap-3 shrink-0">
+      <div class="flex items-center gap-3 flex-wrap">
         <button
           type="button"
           onclick="closePrintWorkspace()"
@@ -1002,10 +1011,13 @@
           </svg>
           <span>Kembali ke Editor</span>
         </button>
-        <div class="hidden sm:flex items-center gap-2 text-xs text-slate-600">
+        <div class="flex items-center gap-2 text-xs text-slate-600 flex-wrap">
           <span class="font-bold text-baitul-900">Cetak Rapor Siswa</span>
           <span>•</span>
           <span id="printHeaderDocSummary">0 Halaman Siap Cetak</span>
+          <span id="printPresetActiveBadge" class="hidden sm:inline-flex items-center gap-1 text-[11px] font-semibold bg-emerald-50 text-baitul-800 border border-baitul-200 px-2.5 py-0.5 rounded-full">
+            F4 (210 x 330 mm) • Portrait • High Quality
+          </span>
         </div>
       </div>
 
@@ -1260,12 +1272,12 @@
           </div>
         </div>
 
-        <!-- Metadata Document, Paper, Zoom (Persis seperti bagian bawah gambar contoh) -->
+        <!-- Metadata Document, Paper, Zoom (Otomatis F4 210 x 330 mm / 8.3 x 13.0 in) -->
         <div class="mt-3 text-xs text-slate-700 grid grid-cols-2 gap-x-8 gap-y-0.5 font-normal">
           <span class="text-slate-600">Document</span>
           <span id="printMetaDocumentSize" class="font-medium text-slate-800">8.3 x 13.0 in</span>
           <span class="text-slate-600">Paper:</span>
-          <span id="printMetaPaperSize" class="font-medium text-slate-800">8.3 x 11.7 in</span>
+          <span id="printMetaPaperSize" class="font-medium text-slate-800">8.3 x 13.0 in (F4 210 x 330 mm)</span>
           <span class="text-slate-600">Zoom</span>
           <span id="printMetaZoom" class="font-medium text-slate-800">91%</span>
         </div>
@@ -1322,7 +1334,7 @@
         </button>
       </div>
 
-      <!-- TAB 1: MAIN (PERSIS SEPERTI GAMBAR CONTOH) -->
+      <!-- TAB 1: MAIN (DEFAULT: F4 210x330mm, PORTRAIT, HIGH QUALITY) -->
       <div id="propTabContentMain" class="bg-white p-4 grid grid-cols-1 sm:grid-cols-12 gap-4">
         <!-- Kolom Kiri (5 Kolom): Printing Presets & Visual Diagram -->
         <div class="sm:col-span-5 flex flex-col justify-between space-y-2.5">
@@ -1336,17 +1348,17 @@
               Add/Remove Presets...
             </button>
 
-            <!-- Daftar Preset -->
+            <!-- Daftar Preset (High Quality aktif secara default) -->
             <div id="printerPresetsList" class="border border-slate-300 bg-white h-40 overflow-y-auto divide-y divide-slate-100">
               <button type="button" onclick="selectDriverPreset('fast')" data-preset="fast" class="preset-row w-full px-2 py-1.5 flex items-center gap-2 text-left hover:bg-sky-50 cursor-pointer">
                 <span class="w-4 h-4 rounded-xs bg-amber-100 border border-amber-400 text-[9px] font-bold text-amber-800 flex items-center justify-center">F</span>
                 <span>Document - Fast</span>
               </button>
-              <button type="button" onclick="selectDriverPreset('standard')" data-preset="standard" class="preset-row w-full px-2 py-1.5 flex items-center gap-2 text-left bg-sky-100 font-medium cursor-pointer">
+              <button type="button" onclick="selectDriverPreset('standard')" data-preset="standard" class="preset-row w-full px-2 py-1.5 flex items-center gap-2 text-left hover:bg-sky-50 cursor-pointer">
                 <span class="w-4 h-4 rounded-xs bg-emerald-100 border border-emerald-500 text-[9px] font-bold text-emerald-800 flex items-center justify-center">S</span>
                 <span>Document - Standard Quality</span>
               </button>
-              <button type="button" onclick="selectDriverPreset('high')" data-preset="high" class="preset-row w-full px-2 py-1.5 flex items-center gap-2 text-left hover:bg-sky-50 cursor-pointer">
+              <button type="button" onclick="selectDriverPreset('high')" data-preset="high" class="preset-row w-full px-2 py-1.5 flex items-center gap-2 text-left bg-sky-100 font-medium cursor-pointer">
                 <span class="w-4 h-4 rounded-xs bg-sky-100 border border-sky-500 text-[9px] font-bold text-sky-800 flex items-center justify-center">H</span>
                 <span>Document - High Quality</span>
               </button>
@@ -1422,18 +1434,18 @@
 
         <!-- Kolom Kanan (7 Kolom): Pengaturan Kertas, Orientasi, Kualitas, Warna, dll. -->
         <div class="sm:col-span-7 space-y-2.5">
-          <!-- Document Size -->
+          <!-- Document Size (Default: F4 210 x 330 mm) -->
           <div class="grid grid-cols-12 items-center gap-2">
             <label for="propDocumentSize" class="col-span-5 text-slate-700">Document Size</label>
             <select id="propDocumentSize" class="col-span-7 bg-white border border-slate-300 px-2 py-1 outline-none focus:border-sky-600">
-              <option value="A4" selected>A4 210 x 297 mm</option>
-              <option value="F4">F4 / Folio 8.3 x 13.0 in</option>
+              <option value="F4" selected>F4 210 x 330 mm</option>
+              <option value="A4">A4 210 x 297 mm</option>
               <option value="Letter">Letter 8.5 x 11 in</option>
               <option value="Legal">Legal 8.5 x 14 in</option>
             </select>
           </div>
 
-          <!-- Orientation -->
+          <!-- Orientation (Default: Portrait) -->
           <div class="grid grid-cols-12 items-center gap-2">
             <span class="col-span-5 text-slate-700">Orientation</span>
             <div class="col-span-7 flex items-center gap-5">
@@ -1459,13 +1471,13 @@
             </select>
           </div>
 
-          <!-- Quality -->
+          <!-- Quality (Default: High) -->
           <div class="grid grid-cols-12 items-center gap-2">
             <label for="propQuality" class="col-span-5 text-slate-700">Quality</label>
             <select id="propQuality" class="col-span-7 bg-white border border-slate-300 px-2 py-1 outline-none focus:border-sky-600">
               <option value="Draft">Draft</option>
-              <option value="Standard" selected>Standard</option>
-              <option value="High">High</option>
+              <option value="Standard">Standard</option>
+              <option value="High" selected>High</option>
             </select>
           </div>
 
@@ -1547,7 +1559,7 @@
                   <span>Collate</span>
                 </label>
                 <label class="flex items-center gap-1.5 cursor-pointer">
-                  <input type="checkbox" id="propReverseOrder" checked onchange="updateDriverVisualPreview()" class="accent-sky-600" />
+                  <input type="checkbox" id="propReverseOrder" onchange="updateDriverVisualPreview()" class="accent-sky-600" />
                   <span>Reverse Order</span>
                 </label>
               </div>
@@ -1638,7 +1650,7 @@
         </button>
         <button
           type="button"
-          onclick="showToast('Atur ukuran kertas (A4 / F4), orientasi, dan urutan cetak, lalu klik OK.', 'info')"
+          onclick="showToast('Sudah disetel otomatis ke F4 (210 x 330 mm), Portrait, dan Kualitas High. Klik OK jika melakukan perubahan.', 'info')"
           class="min-w-[76px] py-1 px-3 bg-[#e1e1e1] hover:bg-slate-200 border border-slate-400 text-slate-800 rounded-xs cursor-pointer"
         >
           Help
@@ -1676,7 +1688,7 @@
         </div>
         <div class="flex gap-3">
           <span class="w-6 h-6 rounded-full bg-baitul-100 text-baitul-800 font-bold flex items-center justify-center shrink-0">4</span>
-          <p><strong>Gabungkan atau Cetak Langsung:</strong> Unduh 1 file PDF gabungan, arsip ZIP terpisah, atau klik <strong>Print / Cetak Rapor</strong> untuk membuka halaman cetak lengkap dengan <em>Printer Properties</em>.</p>
+          <p><strong>Cetak Rapor Otomatis F4 &amp; High Quality:</strong> Klik <strong>Print / Cetak Rapor</strong>—pengaturan kertas <strong>F4 (210 x 330 mm)</strong>, orientasi <strong>Portrait</strong>, dan kualitas cetak <strong>High</strong> sudah otomatis diterapkan.</p>
         </div>
       </div>
       <div class="px-5 py-3 bg-slate-50 border-t border-slate-100 text-right">
@@ -1728,7 +1740,7 @@
         'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
     }
 
-    // State global aplikasi
+    // State global aplikasi (Default Printer: F4 210x330mm, Portrait, High Quality)
     const appState = {
       files: [], // { id, fileName, baseName, arrayBuffer, pageCount, pdfJsDoc }
       previewFileIndex: 0,
@@ -1741,8 +1753,8 @@
       activeRenderPromise: null,
       previewRenderSeq: 0,
       lastRenderedPdfKey: null,
-      lastRenderedAspectRatio: '210 / 297',
-      lastRenderedPageDimsMm: { widthMm: 210, heightMm: 297 },
+      lastRenderedAspectRatio: '210 / 330',
+      lastRenderedPageDimsMm: { widthMm: 210, heightMm: 330 },
       // State khusus Halaman Print & Printer Properties
       printDocBytes: null,
       printPdfJsDoc: null,
@@ -1754,11 +1766,11 @@
       printReadExpanded: false,
       printerSettings: {
         printerName: 'EPSON L3210 Series (Copy 1)',
-        preset: 'standard',
-        documentSize: 'A4', // 'A4' | 'F4' | 'Letter' | 'Legal'
-        orientation: 'portrait', // 'portrait' | 'landscape'
+        preset: 'high',
+        documentSize: 'F4', // Default: F4 (210 x 330 mm)
+        orientation: 'portrait', // Default: Portrait
         paperType: 'Plain paper',
-        quality: 'Standard',
+        quality: 'High', // Default: High Quality
         colorMode: 'color', // 'color' | 'grayscale'
         twoSided: 'Off',
         multiPage: 'Off',
@@ -1773,10 +1785,10 @@
     };
 
     const PAPER_DIMENSIONS_INCHES = {
-      A4: { label: '8.3 x 11.7 in', wIn: 8.27, hIn: 11.69, cssSize: 'A4' },
-      F4: { label: '8.3 x 13.0 in', wIn: 8.27, hIn: 12.99, cssSize: '210mm 330mm' },
-      Letter: { label: '8.5 x 11.0 in', wIn: 8.5, hIn: 11.0, cssSize: 'letter' },
-      Legal: { label: '8.5 x 14.0 in', wIn: 8.5, hIn: 14.0, cssSize: 'legal' }
+      F4: { label: '8.3 x 13.0 in (F4 210 x 330 mm)', wIn: 8.27, hIn: 12.99, cssSize: '210mm 330mm' },
+      A4: { label: '8.3 x 11.7 in (A4 210 x 297 mm)', wIn: 8.27, hIn: 11.69, cssSize: 'A4' },
+      Letter: { label: '8.5 x 11.0 in (Letter)', wIn: 8.5, hIn: 11.0, cssSize: 'letter' },
+      Legal: { label: '8.5 x 14.0 in (Legal)', wIn: 8.5, hIn: 14.0, cssSize: 'legal' }
     };
 
     /**
@@ -2545,7 +2557,7 @@
       const sheet = document.getElementById('paperPreviewSheet');
 
       let pageWidthMm = 210;
-      let pageHeightMm = 297;
+      let pageHeightMm = 330;
 
       if (activeFile && activeFile.pdfJsDoc) {
         await renderPdfPageToCanvas(activeFile, context.page, canvas, mockContent, sheet);
@@ -2553,7 +2565,7 @@
         pageHeightMm = appState.lastRenderedPageDimsMm.heightMm;
       } else {
         appState.lastRenderedPdfKey = null;
-        sheet.style.aspectRatio = '210 / 297';
+        sheet.style.aspectRatio = '210 / 330';
         canvas.classList.add('hidden');
         mockContent.classList.remove('hidden');
       }
@@ -2995,6 +3007,7 @@
     /**
      * =========================================================================
      * HALAMAN PRINT / CETAK RAPOR & KOTAK DIALOG PRINTER PROPERTIES
+     * (Otomatis tersetting F4 210 x 330 mm, Portrait, Kualitas High)
      * =========================================================================
      */
 
@@ -3033,7 +3046,7 @@
         appState.printCurrentPage = 1;
 
         document.getElementById('printHeaderDocSummary').textContent =
-          `${appState.printTotalPages} Halaman Siap Cetak (Ber-Footer & Watermark)`;
+          `${appState.printTotalPages} Halaman Siap Cetak`;
 
         syncPrintWorkspaceUI();
         document.getElementById('printWorkspaceModal').classList.remove('hidden');
@@ -3104,9 +3117,11 @@
       const sub = document.getElementById('printRangeSubtext');
       const input = document.getElementById('printCustomPagesInput');
       if (mode === 'all') {
+        appState.printerSettings.customRangeText = '';
         sub.textContent = 'The whole thing';
         input.value = '';
       } else if (mode === 'current') {
+        appState.printerSettings.customRangeText = String(appState.printCurrentPage);
         sub.textContent = `Page ${appState.printCurrentPage} only`;
         input.value = String(appState.printCurrentPage);
       } else {
@@ -3164,11 +3179,18 @@
         ? '1,2,3 &nbsp; 1,2,3 &nbsp; 1,2,3'
         : '1,1,1 &nbsp; 2,2,2 &nbsp; 3,3,3';
 
-      const paperInfo = PAPER_DIMENSIONS_INCHES[s.documentSize] || PAPER_DIMENSIONS_INCHES.A4;
+      const paperInfo = PAPER_DIMENSIONS_INCHES[s.documentSize] || PAPER_DIMENSIONS_INCHES.F4;
       const paperLabel = s.orientation === 'landscape'
-        ? `${paperInfo.hIn.toFixed(1)} x ${paperInfo.wIn.toFixed(1)} in`
+        ? `${paperInfo.hIn.toFixed(1)} x ${paperInfo.wIn.toFixed(1)} in (${s.documentSize})`
         : paperInfo.label;
       document.getElementById('printMetaPaperSize').textContent = paperLabel;
+
+      const badge = document.getElementById('printPresetActiveBadge');
+      if (badge) {
+        const orientLabel = s.orientation === 'portrait' ? 'Portrait' : 'Landscape';
+        const sizeLabel = s.documentSize === 'F4' ? 'F4 (210 x 330 mm)' : s.documentSize;
+        badge.textContent = `${sizeLabel} • ${orientLabel} • ${s.quality} Quality`;
+      }
 
       const canvas = document.getElementById('printPreviewCanvas');
       canvas.style.filter = s.colorMode === 'grayscale' ? 'grayscale(100%)' : 'none';
@@ -3179,6 +3201,7 @@
       if (next >= 1 && next <= appState.printTotalPages) {
         appState.printCurrentPage = next;
         if (appState.printerSettings.rangeMode === 'current') {
+          appState.printerSettings.customRangeText = String(next);
           document.getElementById('printRangeSubtext').textContent = `Page ${next} only`;
           document.getElementById('printCustomPagesInput').value = String(next);
         }
@@ -3355,9 +3378,9 @@
     }
 
     function restoreDriverDefaults() {
-      document.getElementById('propDocumentSize').value = 'A4';
+      document.getElementById('propDocumentSize').value = 'F4';
       document.getElementById('propPaperType').value = 'Plain paper';
-      document.getElementById('propQuality').value = 'Standard';
+      document.getElementById('propQuality').value = 'High';
       document.getElementById('propTwoSided').value = 'Off';
       document.getElementById('propMultiPage').value = 'Off';
       document.getElementById('propCopiesInput').value = 1;
@@ -3366,8 +3389,8 @@
       document.getElementById('propQuietMode').value = 'Off';
       document.querySelectorAll('input[name="propOrientation"]').forEach(r => { r.checked = r.value === 'portrait'; });
       document.querySelectorAll('input[name="propColorMode"]').forEach(r => { r.checked = r.value === 'color'; });
-      selectDriverPreset('standard');
-      showToast('Pengaturan Printer Properties dikembalikan ke default.', 'info');
+      selectDriverPreset('high');
+      showToast('Pengaturan dikembalikan ke standar rapor: F4 (210 x 330 mm), Portrait, High Quality.', 'info');
     }
 
     function showCurrentDriverSettingsSummary() {
@@ -3376,7 +3399,8 @@
       const paper = document.getElementById('propPaperType').value;
       const quality = document.getElementById('propQuality').value;
       const color = document.querySelector('input[name="propColorMode"]:checked')?.value || 'color';
-      showToast(`Driver: ${size} (${orient}), ${paper}, Quality: ${quality}, ${color.toUpperCase()}`, 'info');
+      const sizeText = size === 'F4' ? 'F4 210 x 330 mm' : size;
+      showToast(`Driver: ${sizeText} (${orient}), ${paper}, Quality: ${quality}, ${color.toUpperCase()}`, 'info');
     }
 
     function applyPrinterProperties() {
@@ -3441,6 +3465,7 @@
 
     /**
      * Eksekusi Pencetakan Fisik / Browser Print dengan Halaman Bernomor & Ber-Watermark
+     * Menggunakan kualitas High, ukuran kertas F4 (210 x 330 mm), dan orientasi Portrait
      */
     async function executePhysicalPrint() {
       if (!appState.printPdfJsDoc) {
@@ -3451,7 +3476,7 @@
       const btnExec = document.getElementById('btnExecutePrint');
       btnExec.disabled = true;
       btnExec.classList.add('opacity-60');
-      showToast('Menyiapkan lembar cetak berkualitas tinggi...', 'info');
+      showToast('Menyiapkan lembar cetak kualitas High (F4 210 x 330 mm, Portrait)...', 'info');
 
       try {
         const s = appState.printerSettings;
@@ -3459,14 +3484,14 @@
         const outputArea = document.getElementById('printOutputArea');
         outputArea.innerHTML = '';
 
-        // Atur @page sesuai Document Size & Orientation di Printer Properties
-        const paperSpec = PAPER_DIMENSIONS_INCHES[s.documentSize] || PAPER_DIMENSIONS_INCHES.A4;
+        // Atur @page sesuai Document Size (default F4: 210mm 330mm) & Orientation (default portrait)
+        const paperSpec = PAPER_DIMENSIONS_INCHES[s.documentSize] || PAPER_DIMENSIONS_INCHES.F4;
         const pageStyleEl = document.getElementById('dynamicPagePrintStyle');
         pageStyleEl.textContent = `@media print { @page { size: ${paperSpec.cssSize} ${s.orientation}; margin: 0; } }`;
 
-        // Render setiap halaman ke gambar beresolusi tinggi
+        // Render setiap halaman ke gambar beresolusi tinggi (High Quality = skala 2.6x)
         const pageDataUrls = [];
-        const renderScale = s.quality === 'High' ? 2.4 : s.quality === 'Draft' ? 1.5 : 2.0;
+        const renderScale = s.quality === 'High' ? 2.6 : s.quality === 'Draft' ? 1.5 : 2.0;
 
         for (const pageNum of pageList) {
           const pdfPage = await appState.printPdfJsDoc.getPage(pageNum);
@@ -3504,8 +3529,10 @@
           }
           if (s.pageScaling === 'actual') {
             img.style.width = 'auto';
+            img.style.height = 'auto';
           } else {
             img.style.width = '100%';
+            img.style.height = '100%';
           }
           sheetDiv.appendChild(img);
           outputArea.appendChild(sheetDiv);
