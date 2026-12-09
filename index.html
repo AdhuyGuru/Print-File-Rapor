@@ -220,7 +220,33 @@
           </div>
 
           <div class="p-5 space-y-4">
-            <!-- Dropzone -->
+            <!-- Pemilih Sumber File: Upload Manual vs Google Drive Kelas -->
+            <div class="grid grid-cols-2 gap-2 p-1 bg-slate-100 rounded-xl border border-slate-200/80">
+              <button
+                type="button"
+                id="tabSourceManual"
+                onclick="switchFileSourceTab('manual')"
+                class="py-2 px-3 rounded-lg text-xs sm:text-sm font-bold bg-white text-baitul-800 shadow-xs flex items-center justify-center gap-2 transition cursor-pointer"
+              >
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                </svg>
+                <span>Upload Manual</span>
+              </button>
+              <button
+                type="button"
+                id="tabSourceGdrive"
+                onclick="switchFileSourceTab('gdrive')"
+                class="py-2 px-3 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-baitul-800 flex items-center justify-center gap-2 transition cursor-pointer"
+              >
+                <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M7.71 3.5L1.15 15l3.43 6 6.55-11.5L7.71 3.5zm1.14 0l6.55 11.5h6.85L15.7 3.5H8.85zm6.12 12.5l-3.43 6h10.86l3.43-6H14.97z" />
+                </svg>
+                <span>Google Drive Kelas</span>
+              </button>
+            </div>
+
+            <!-- PANEL A: DROPZONE UPLOAD MANUAL -->
             <div
               id="dropZone"
               class="border-2 border-dashed border-slate-300 hover:border-baitul-600 bg-slate-50/70 hover:bg-baitul-50/40 rounded-2xl p-6 text-center transition cursor-pointer group"
@@ -244,6 +270,173 @@
               <p class="text-xs text-slate-500 mt-1">
                 Mendukung banyak file PDF sekaligus (ukuran &amp; orientasi setiap halaman tetap terjaga 100%)
               </p>
+            </div>
+
+            <!-- PANEL B: AMBIL FILE RAPOR DARI GOOGLE DRIVE PER KELAS -->
+            <div id="gdriveSourcePanel" class="hidden rounded-2xl border border-baitul-200 bg-baitul-50/40 p-4 space-y-3.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 class="text-xs sm:text-sm font-bold text-baitul-900">Pilih Folder Rapor Kelas di Google Drive</h3>
+                  <p class="text-[11px] text-slate-600">Pilih kelas lalu muat daftar file PDF rapor siswa dari Google Drive.</p>
+                </div>
+                <a
+                  id="gdriveOpenFolderLink"
+                  href="https://drive.google.com/drive/folders/1FpWavp7sdPnH-ccDS3oSuGvYZ3sjRONe"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="inline-flex items-center gap-1 text-[11px] font-semibold text-baitul-800 hover:text-baitul-950 bg-white border border-baitul-200 px-2.5 py-1 rounded-lg transition"
+                  title="Buka folder Google Drive kelas ini di tab baru"
+                >
+                  <span>Buka Folder Drive</span>
+                  <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                  </svg>
+                </a>
+              </div>
+
+              <!-- Pemilih Kelas & Tombol Muat Daftar -->
+              <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+                <div class="sm:col-span-7">
+                  <label for="gdriveClassSelect" class="sr-only">Pilih Kelas</label>
+                  <select
+                    id="gdriveClassSelect"
+                    onchange="onGdriveClassChange(this.value)"
+                    class="w-full text-xs sm:text-sm font-semibold text-slate-800 bg-white border border-slate-300 rounded-xl px-3 py-2.5 outline-none focus:border-baitul-600 focus:ring-2 focus:ring-baitul-500/20"
+                  ></select>
+                </div>
+                <div class="sm:col-span-5">
+                  <button
+                    type="button"
+                    id="btnFetchGdriveList"
+                    onclick="fetchGdriveFolderFiles()"
+                    class="w-full h-full py-2.5 px-3.5 rounded-xl bg-baitul-800 hover:bg-baitul-700 active:scale-[0.99] text-white font-bold text-xs flex items-center justify-center gap-2 shadow-xs transition cursor-pointer"
+                  >
+                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                    </svg>
+                    <span>Muat File Rapor</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Input Custom Folder ID (Hanya tampil jika memilih "Folder Kustom") -->
+              <div id="gdriveCustomFolderWrapper" class="hidden">
+                <label for="gdriveCustomFolderInput" class="block text-[11px] font-semibold text-slate-700 mb-1">
+                  Masukkan ID Folder atau Link Google Drive:
+                </label>
+                <input
+                  type="text"
+                  id="gdriveCustomFolderInput"
+                  placeholder="Contoh: 1FpWavp7sdPnH-ccDS3oSuGvYZ3sjRONe atau https://drive.google.com/drive/folders/..."
+                  class="w-full text-xs bg-white border border-slate-300 rounded-xl px-3 py-2 outline-none focus:border-baitul-600"
+                />
+              </div>
+
+              <!-- Hasil Daftar File dari Google Drive -->
+              <div id="gdriveResultsBox" class="hidden bg-white rounded-xl border border-slate-200 p-3 space-y-2.5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onclick="toggleSelectAllGdriveFiles(true)"
+                      class="text-[11px] font-semibold px-2 py-1 rounded-md bg-baitul-50 hover:bg-baitul-100 text-baitul-800 transition cursor-pointer"
+                    >
+                      Pilih Semua
+                    </button>
+                    <button
+                      type="button"
+                      onclick="toggleSelectAllGdriveFiles(false)"
+                      class="text-[11px] font-medium px-2 py-1 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-600 transition cursor-pointer"
+                    >
+                      Batal Pilih
+                    </button>
+                  </div>
+                  <span id="gdriveSelectedCounter" class="text-[11px] font-semibold text-slate-600">
+                    0 file terpilih
+                  </span>
+                </div>
+
+                <!-- Pencarian Cepat Nama Siswa -->
+                <input
+                  type="text"
+                  id="gdriveSearchInput"
+                  oninput="renderGdriveFilesList()"
+                  placeholder="Cari nama siswa di folder kelas ini..."
+                  class="w-full text-xs bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 outline-none focus:border-baitul-600 focus:bg-white"
+                />
+
+                <!-- Daftar Checkbox File PDF -->
+                <div id="gdriveFilesListContainer" class="max-h-48 overflow-y-auto divide-y divide-slate-100 border border-slate-100 rounded-lg"></div>
+
+                <!-- Progress Unduh dari Google Drive -->
+                <div id="gdriveImportProgressBox" class="hidden space-y-1">
+                  <div class="flex justify-between text-[11px] font-semibold text-baitul-800">
+                    <span id="gdriveImportProgressText">Mengunduh file rapor...</span>
+                    <span id="gdriveImportProgressPct">0%</span>
+                  </div>
+                  <div class="w-full bg-slate-200 rounded-full h-1.5 overflow-hidden">
+                    <div id="gdriveImportProgressBar" class="bg-baitul-700 h-1.5 rounded-full transition-all duration-200" style="width: 0%"></div>
+                  </div>
+                </div>
+
+                <!-- Tombol Impor ke Daftar Rapor -->
+                <button
+                  type="button"
+                  id="btnImportSelectedGdrive"
+                  onclick="importSelectedGdriveFiles()"
+                  class="w-full py-2.5 px-3.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 disabled:opacity-50 text-white font-bold text-xs flex items-center justify-center gap-2 transition cursor-pointer"
+                >
+                  <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+                  </svg>
+                  <span id="btnImportSelectedGdriveLabel">Tambahkan File Terpilih ke Daftar Rapor</span>
+                </button>
+              </div>
+
+              <!-- Pengaturan Link Web App Google Apps Script (Code.gs) -->
+              <div class="p-3 bg-white rounded-xl border border-baitul-200/90 space-y-2">
+                <div class="flex flex-wrap items-center justify-between gap-1.5">
+                  <div class="flex items-center gap-1.5">
+                    <span id="gasStatusDot" class="w-2 h-2 rounded-full bg-amber-500"></span>
+                    <span class="text-[11px] font-bold text-slate-800">Link Web App Google Apps Script (Code.gs)</span>
+                  </div>
+                  <button
+                    type="button"
+                    onclick="copyGasCodeSnippet()"
+                    class="text-[11px] font-semibold text-baitul-800 hover:text-baitul-950 bg-baitul-50 hover:bg-baitul-100 border border-baitul-200 px-2 py-0.5 rounded-md transition cursor-pointer"
+                    title="Salin kode Code.gs untuk di-deploy di script.google.com"
+                  >
+                    Salin Kode Code.gs
+                  </button>
+                </div>
+                <p class="text-[11px] text-slate-500 leading-relaxed">
+                  Tempel URL hasil deploy <strong>Code.gs</strong> (<code class="bg-slate-100 px-1 rounded">https://script.google.com/macros/s/.../exec</code>) agar seluruh folder kelas dapat dibaca dan diunduh langsung:
+                </p>
+                <div class="flex flex-col sm:flex-row gap-1.5">
+                  <input
+                    type="url"
+                    id="gasWebAppUrlInput"
+                    placeholder="https://script.google.com/macros/s/AKfycb.../exec"
+                    class="flex-1 text-xs bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 outline-none focus:border-baitul-600 focus:bg-white"
+                  />
+                  <div class="flex gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      onclick="saveGasWebAppUrl()"
+                      class="px-3 py-1.5 rounded-lg bg-baitul-800 hover:bg-baitul-700 text-white font-semibold text-xs cursor-pointer"
+                    >
+                      Simpan
+                    </button>
+                    <button
+                      type="button"
+                      onclick="testGasWebAppConnection()"
+                      class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs border border-slate-300 cursor-pointer"
+                    >
+                      Tes
+                    </button>
+                  </div>
+                </div>
+              </div>
             </div>
 
             <!-- Toolbar Daftar File (Muncul jika sudah ada file) -->
@@ -1729,275 +1922,88 @@
 
   <!-- ==================== LOGIKA JAVASCRIPT UTAMA ==================== -->
   <script>
+    // Konfigurasi PDF.js worker secara aman
+    try {
+      if (window.pdfjsLib) {
+        pdfjsLib.GlobalWorkerOptions.workerSrc =
+          'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+      }
+    } catch (e) {
+      console.warn('Konfigurasi PDF.js worker dilewati:', e);
+    }
+
     // Konstanta konversi milimeter ke PDF points (1 inch = 25.4 mm = 72 pt)
     const MM_TO_PT = 72 / 25.4;
     const DEFAULT_WATERMARK_URL =
       'https://ppdb.ppiabaitulmaal.sch.id/wp-content/uploads/2022/10/LOGO-SMP-1337x1536.png';
 
-    // Konfigurasi Worker PDF.js untuk pratinjau & render halaman asli
-    if (window.pdfjsLib) {
-      pdfjsLib.GlobalWorkerOptions.workerSrc =
-        'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-    }
+    // Tempel Link Web App Google Apps Script Anda di bawah ini sebelum deploy ke GitHub Pages
+    // (Atau isi langsung melalui kolom "Link Web App Google Apps Script" di antarmuka web)
+    const DEFAULT_GAS_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbwgpsZLaE0YKmv0QfytGwJ66xKQry0x68KVyAawbeuu3EalObPPLo7-V9F6U6C5kR8t/exec';
+    const GAS_WEBAPP_URL_STORAGE = 'baitul_maal_gas_webapp_url';
+
+    // Daftar Resmi ID Folder Google Drive per Kelas (SMP Islam Plus Baitul Maal)
+    const GDRIVE_CLASS_FOLDERS = [
+      { code: '7A1', label: 'Kelas 7A1', folderId: '1FpWavp7sdPnH-ccDS3oSuGvYZ3sjRONe' },
+      { code: '7A2', label: 'Kelas 7A2', folderId: '1J7TlGYdqwR7gvNWQSpAhuMHInpLxpmlO' },
+      { code: '7B1', label: 'Kelas 7B1', folderId: '17I_SN5gYHarr8EW4mJ8Ikt3aWo9Em1eW' },
+      { code: '7B2', label: 'Kelas 7B2', folderId: '1MZFkREy-XbFVyLR1HAuze5vO5qJye0SJ' },
+      { code: '8A1', label: 'Kelas 8A1', folderId: '1WExYQ7Y_PoIPI9cMB5Nbp7wNM2X0pmrD' },
+      { code: '8A2', label: 'Kelas 8A2', folderId: '103wEgD_65VctOHPXAvUg8vw0UQkiGYrw' },
+      { code: '8B1', label: 'Kelas 8B1', folderId: '1msfcpkzu_I0N94XoRwn-DFUC8bCc786m' },
+      { code: '8B2', label: 'Kelas 8B2', folderId: '1UltW8GSgfNV3H-ENSrL56CgKUStIQZ19' },
+      { code: '9A1', label: 'Kelas 9A1', folderId: '1Na9zHuU-E9HnWpk3N720UmwW0IbuSasp' },
+      { code: '9A2', label: 'Kelas 9A2', folderId: '1AdNzlnLt1Kf9uqIC9HRQfzyjbsEx7WzO' },
+      { code: '9B1', label: 'Kelas 9B1', folderId: '1d3HtBlWP3myrNgKJuxTOhc-QYXOYhbB1' },
+      { code: '9B2', label: 'Kelas 9B2', folderId: '1gH_vX3YZ6AlmhJsvDc4SEcvZiKmoCbnV' }
+    ];
 
     // State global aplikasi (Default Printer: F4 210x330mm, Portrait, High Quality)
     const appState = {
-      files: [], // { id, fileName, baseName, arrayBuffer, pageCount, pdfJsDoc }
+      files: [], // { id, fileName, baseName, arrayBuffer, pageCount, pdfJsDoc, driveFileId? }
+      sourceTab: 'manual', // 'manual' | 'gdrive'
+      gdriveFiles: [], // { id, name, size? }
+      gdriveSelectedIds: new Set(),
+      gdriveIsLoading: false,
+      gasWebAppUrl: '',
       previewFileIndex: 0,
       previewPageNumber: 1,
       activeInputId: 'footerLeft',
       isProcessing: false,
-      customWatermarkUrl: null,
+      watermarkDataUrl: DEFAULT_WATERMARK_URL,
+      watermarkCustomName: '',
       cachedWatermarkPngBytes: null,
+      cachedWatermarkSource: '',
       activeRenderTask: null,
-      activeRenderPromise: null,
-      previewRenderSeq: 0,
-      lastRenderedPdfKey: null,
-      lastRenderedAspectRatio: '210 / 330',
-      lastRenderedPageDimsMm: { widthMm: 210, heightMm: 330 },
-      // State khusus Halaman Print & Printer Properties
-      printDocBytes: null,
-      printPdfJsDoc: null,
-      printTotalPages: 0,
-      printCurrentPage: 1,
-      printRenderSeq: 0,
-      printActiveRenderTask: null,
-      printActiveRenderPromise: null,
-      printReadExpanded: false,
-      printerSettings: {
+      lastRenderedKey: '',
+      // State halaman Print & Printer Properties (Otomatis F4 210x330mm, Portrait, High Quality)
+      printState: {
+        processedPdfBytes: null,
+        processedPdfJsDoc: null,
+        totalPages: 0,
+        currentPage: 1,
         printerName: 'EPSON L3210 Series (Copy 1)',
+        copies: 1,
+        rangeMode: 'all', // 'all' | 'current' | 'custom'
+        customPages: '',
+        collate: true,
+        reverseOrder: false,
+        scaling: 'shrink', // 'shrink' | 'actual' | 'fit'
         preset: 'high',
-        documentSize: 'F4', // Default: F4 (210 x 330 mm)
-        orientation: 'portrait', // Default: Portrait
+        documentSize: 'F4', // 'F4' (210x330mm) | 'A4' | 'Letter' | 'Legal'
+        orientation: 'portrait', // 'portrait' | 'landscape'
         paperType: 'Plain paper',
-        quality: 'High', // Default: High Quality
+        quality: 'High', // 'Draft' | 'Standard' | 'High'
         colorMode: 'color', // 'color' | 'grayscale'
         twoSided: 'Off',
         multiPage: 'Off',
-        copies: 1,
-        collate: true,
-        reverseOrder: false,
-        quietMode: 'Off',
-        rangeMode: 'all', // 'all' | 'current' | 'custom'
-        customRangeText: '',
-        pageScaling: 'shrink' // 'shrink' | 'actual' | 'fit'
+        quietMode: 'Off'
       }
     };
 
-    const PAPER_DIMENSIONS_INCHES = {
-      F4: { label: '8.3 x 13.0 in (F4 210 x 330 mm)', wIn: 8.27, hIn: 12.99, cssSize: '210mm 330mm' },
-      A4: { label: '8.3 x 11.7 in (A4 210 x 297 mm)', wIn: 8.27, hIn: 11.69, cssSize: 'A4' },
-      Letter: { label: '8.5 x 11.0 in (Letter)', wIn: 8.5, hIn: 11.0, cssSize: 'letter' },
-      Legal: { label: '8.5 x 14.0 in (Legal)', wIn: 8.5, hIn: 14.0, cssSize: 'legal' }
-    };
-
-    /**
-     * Menampilkan Notifikasi Toast Ringan (Pengganti alert())
-     */
-    function showToast(message, type = 'info') {
-      const container = document.getElementById('toastContainer');
-      if (!container) return;
-
-      const styles = {
-        success: 'bg-baitul-900 text-white border-baitul-700',
-        error: 'bg-red-600 text-white border-red-500',
-        warning: 'bg-amber-600 text-white border-amber-500',
-        info: 'bg-slate-800 text-white border-slate-700'
-      };
-
-      const toast = document.createElement('div');
-      toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg border text-xs sm:text-sm font-medium animate-toast ${styles[type] || styles.info}`;
-      toast.textContent = message;
-      container.appendChild(toast);
-
-      setTimeout(() => {
-        toast.style.opacity = '0';
-        toast.style.transform = 'translateY(6px)';
-        toast.style.transition = 'all 0.2s ease-out';
-        setTimeout(() => toast.remove(), 220);
-      }, 3600);
-    }
-
-    /**
-     * Kontrol Modal Panduan & Konfirmasi Hapus Semua
-     */
-    function toggleHelpModal(show) {
-      const modal = document.getElementById('helpModal');
-      if (modal) modal.classList.toggle('hidden', !show);
-    }
-
-    function requestClearAllFiles() {
-      if (appState.files.length === 0) return;
-      const modal = document.getElementById('confirmModal');
-      if (modal) modal.classList.remove('hidden');
-    }
-
-    function closeConfirmModal() {
-      const modal = document.getElementById('confirmModal');
-      if (modal) modal.classList.add('hidden');
-    }
-
-    function confirmClearAllFiles() {
-      appState.files = [];
-      appState.previewFileIndex = 0;
-      appState.previewPageNumber = 1;
-      appState.lastRenderedPdfKey = null;
-      closeConfirmModal();
-      renderFileList();
-      updatePreview();
-      showToast('Semua file PDF telah dihapus dari daftar.', 'info');
-    }
-
-    /**
-     * Membaca & Menambahkan Banyak File PDF Sekaligus
-     */
-    async function handlePdfFiles(fileList) {
-      const incoming = Array.from(fileList || []).filter(
-        f => f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf')
-      );
-
-      if (incoming.length === 0) {
-        showToast('Pilih file berformat PDF (.pdf).', 'warning');
-        return;
-      }
-
-      let addedCount = 0;
-      for (const file of incoming) {
-        try {
-          const arrayBuffer = await file.arrayBuffer();
-          const pdfJsDoc = await pdfjsLib.getDocument({ data: arrayBuffer.slice(0) }).promise;
-          const pageCount = pdfJsDoc.numPages || 1;
-          const baseName = file.name.replace(/\.pdf$/i, '');
-          const id = typeof crypto !== 'undefined' && crypto.randomUUID
-            ? crypto.randomUUID()
-            : `${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
-
-          appState.files.push({
-            id,
-            fileName: file.name,
-            baseName,
-            arrayBuffer,
-            pageCount,
-            pdfJsDoc
-          });
-          addedCount++;
-        } catch (err) {
-          console.error(`Gagal membaca file ${file.name}:`, err);
-          showToast(`Gagal membaca "${file.name}". Pastikan file PDF valid.`, 'error');
-        }
-      }
-
-      if (addedCount > 0) {
-        appState.lastRenderedPdfKey = null;
-        renderFileList();
-        await updatePreview();
-        showToast(`${addedCount} file PDF berhasil ditambahkan.`, 'success');
-      }
-    }
-
-    /**
-     * Merender Daftar File PDF & Selector Pratinjau
-     */
-    function renderFileList() {
-      const container = document.getElementById('fileListContainer');
-      const controls = document.getElementById('fileListControls');
-      const statsBadge = document.getElementById('fileStatsBadge');
-      const totalFilesEl = document.getElementById('totalFilesCount');
-      const totalPagesEl = document.getElementById('totalPagesCount');
-      const selectorWrapper = document.getElementById('previewFileSelectorWrapper');
-      const selector = document.getElementById('previewFileSelect');
-
-      const count = appState.files.length;
-      const totalPages = appState.files.reduce((sum, item) => sum + item.pageCount, 0);
-
-      if (count === 0) {
-        statsBadge.classList.add('hidden');
-        statsBadge.classList.remove('flex');
-        controls.classList.add('hidden');
-        controls.classList.remove('flex');
-        selectorWrapper.classList.add('hidden');
-        container.innerHTML = '';
-        return;
-      }
-
-      statsBadge.classList.remove('hidden');
-      statsBadge.classList.add('flex');
-      totalFilesEl.textContent = `${count} File`;
-      totalPagesEl.textContent = `${totalPages} Halaman`;
-
-      controls.classList.remove('hidden');
-      controls.classList.add('flex');
-
-      selectorWrapper.classList.remove('hidden');
-      selector.innerHTML = appState.files
-        .map((item, idx) => `<option value="${idx}" ${idx === appState.previewFileIndex ? 'selected' : ''}>${idx + 1}. ${escapeHtml(item.fileName)} (${item.pageCount} hal)</option>`)
-        .join('');
-
-      container.innerHTML = appState.files
-        .map((item, idx) => {
-          const isActive = idx === appState.previewFileIndex;
-          return `
-            <div class="flex items-center justify-between gap-2.5 p-2.5 rounded-xl border transition ${
-              isActive
-                ? 'bg-baitul-50/80 border-baitul-400 shadow-2xs'
-                : 'bg-slate-50/70 border-slate-200/80 hover:bg-slate-100/70'
-            }">
-              <button
-                type="button"
-                onclick="selectPreviewFile('${idx}')"
-                class="flex items-center gap-2.5 min-w-0 flex-1 text-left cursor-pointer"
-                title="Klik untuk melihat pratinjau file ini"
-              >
-                <span class="w-6 h-6 rounded-lg text-xs font-bold flex items-center justify-center shrink-0 ${
-                  isActive ? 'bg-baitul-800 text-white' : 'bg-white border border-slate-200 text-slate-600'
-                }">${idx + 1}</span>
-                <div class="min-w-0 flex-1">
-                  <p class="text-xs font-semibold text-slate-800 truncate">${escapeHtml(item.fileName)}</p>
-                  <p class="text-[11px] text-slate-500">${item.pageCount} halaman</p>
-                </div>
-              </button>
-              <div class="flex items-center gap-1 shrink-0">
-                <button
-                  type="button"
-                  onclick="moveFile(${idx}, -1)"
-                  ${idx === 0 ? 'disabled' : ''}
-                  class="p-1.5 rounded-lg bg-white hover:bg-slate-200 disabled:opacity-35 border border-slate-200 text-slate-600 transition cursor-pointer"
-                  title="Geser ke atas"
-                >
-                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7" />
-                  </svg>
-                </button>
-                <button
-                  type="button"
-                  onclick="moveFile(${idx}, 1)"
-                  ${idx === count - 1 ? 'disabled' : ''}
-                  class="p-1.5 rounded-lg bg-white hover:bg-slate-200 disabled:opacity-35 border border-slate-200 text-slate-600 transition cursor-pointer"
-                  title="Geser ke bawah"
-                >
-                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
-                  </svg>
-                </button>
-                <button
-                  type="button"
-                  onclick="removeFile(${idx})"
-                  class="p-1.5 rounded-lg bg-white hover:bg-red-50 border border-slate-200 hover:border-red-200 text-slate-500 hover:text-red-600 transition cursor-pointer"
-                  title="Hapus file ini"
-                >
-                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-                  </svg>
-                </button>
-              </div>
-            </div>
-          `;
-        })
-        .join('');
-    }
-
+    // ==================== UTILITAS UMUM & NOTIFIKASI ====================
     function escapeHtml(str) {
-      return String(str)
+      return String(str || '')
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
@@ -2005,669 +2011,84 @@
         .replace(/'/g, '&#39;');
     }
 
-    function moveFile(index, delta) {
-      const target = index + delta;
-      if (target < 0 || target >= appState.files.length) return;
-      const temp = appState.files[index];
-      appState.files[index] = appState.files[target];
-      appState.files[target] = temp;
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      if (!container) return;
 
-      if (appState.previewFileIndex === index) {
-        appState.previewFileIndex = target;
-      } else if (appState.previewFileIndex === target) {
-        appState.previewFileIndex = index;
-      }
+      const styles = {
+        success: 'bg-baitul-900 text-white border-baitul-700',
+        error: 'bg-red-700 text-white border-red-500',
+        warning: 'bg-amber-600 text-white border-amber-400',
+        info: 'bg-slate-800 text-white border-slate-600'
+      };
 
-      appState.lastRenderedPdfKey = null;
-      renderFileList();
-      updatePreview();
+      const toast = document.createElement('div');
+      toast.className = `pointer-events-auto border px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-medium flex items-start justify-between gap-3 animate-toast ${styles[type] || styles.info}`;
+      toast.innerHTML = `
+        <span class="leading-snug">${escapeHtml(message)}</span>
+        <button type="button" class="text-white/80 hover:text-white font-bold shrink-0 cursor-pointer" onclick="this.parentElement.remove()">✕</button>
+      `;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        if (toast.parentElement) toast.remove();
+      }, 4500);
     }
 
-    function removeFile(index) {
-      appState.files.splice(index, 1);
-      if (appState.previewFileIndex >= appState.files.length) {
-        appState.previewFileIndex = Math.max(0, appState.files.length - 1);
-      }
-      appState.previewPageNumber = 1;
-      appState.lastRenderedPdfKey = null;
-      renderFileList();
-      updatePreview();
+    function toggleHelpModal(show) {
+      const modal = document.getElementById('helpModal');
+      if (modal) modal.classList.toggle('hidden', !show);
     }
 
-    function sortFiles(order = 'asc') {
-      if (appState.files.length < 2) return;
-      appState.files.sort((a, b) => {
-        const cmp = a.fileName.localeCompare(b.fileName, 'id', { numeric: true, sensitivity: 'base' });
-        return order === 'asc' ? cmp : -cmp;
-      });
+    function requestClearAllFiles() {
+      if (appState.files.length === 0) return;
+      document.getElementById('confirmModal')?.classList.remove('hidden');
+    }
+
+    function closeConfirmModal() {
+      document.getElementById('confirmModal')?.classList.add('hidden');
+    }
+
+    function confirmClearAllFiles() {
+      appState.files = [];
       appState.previewFileIndex = 0;
       appState.previewPageNumber = 1;
-      appState.lastRenderedPdfKey = null;
+      appState.lastRenderedKey = '';
+      closeConfirmModal();
       renderFileList();
       updatePreview();
-      showToast(`Daftar file diurutkan ${order === 'asc' ? 'A–Z' : 'Z–A'}.`, 'info');
+      showToast('Semua file PDF telah dibersihkan.', 'info');
     }
 
     /**
-     * Memecah Nama File menjadi Nama Siswa/Kelas dan Judul Rapor
-     */
-    function splitFileNameParts(baseName, delimiter, mode) {
-      const raw = String(baseName || '').trim();
-      const delim = String(delimiter || '').trim();
-      if (!delim) {
-        return { studentName: raw, reportName: '' };
-      }
-
-      const idx = raw.toLowerCase().indexOf(delim.toLowerCase());
-      if (idx === -1) {
-        return { studentName: raw, reportName: '' };
-      }
-
-      if (mode === 'after_delimiter') {
-        return {
-          studentName: raw.slice(0, idx).trim(),
-          reportName: raw.slice(idx + delim.length).trim()
-        };
-      }
-
-      return {
-        studentName: raw.slice(0, idx).trim(),
-        reportName: raw.slice(idx).trim()
-      };
-    }
-
-    /**
-     * Mengganti Variabel Dinamis ({page}, {total}, {nama_siswa}, {nama_rapor}, dll.)
-     */
-    function resolvePlaceholders(template, context) {
-      if (!template) return '';
-      return String(template)
-        .replace(/\{page\}/gi, String(context.page ?? ''))
-        .replace(/\{total\}/gi, String(context.total ?? ''))
-        .replace(/\{filename\}/gi, String(context.filename ?? ''))
-        .replace(/\{nama_siswa\}/gi, String(context.studentName ?? ''))
-        .replace(/\{nama_rapor\}/gi, String(context.reportName ?? ''))
-        .replace(/\{global_page\}/gi, String(context.globalPage ?? ''))
-        .replace(/\{global_total\}/gi, String(context.globalTotal ?? ''));
-    }
-
-    /**
-     * Menjaga Teks Aman dari Karakter di Luar WinAnsiEncoding Standar PDF
+     * Membersihkan karakter Unicode di luar WinAnsi agar pdf-lib StandardFonts tidak error
      */
     function sanitizeWinAnsi(text) {
-      if (!text) return '';
-      const normalized = String(text)
+      return String(text || '')
         .replace(/[\u2018\u2019]/g, "'")
         .replace(/[\u201C\u201D]/g, '"')
         .replace(/[\u2013\u2014]/g, '-')
-        .replace(/\u2026/g, '...');
-      let safe = '';
-      for (let i = 0; i < normalized.length; i++) {
-        const code = normalized.charCodeAt(i);
-        if ((code >= 0x20 && code <= 0x7e) || (code >= 0xa0 && code <= 0xff)) {
-          safe += normalized[i];
-        } else {
-          safe += '?';
-        }
-      }
-      return safe;
+        .replace(/[^\x20-\x7E\xA0-\xFF]/g, ' ');
     }
 
-    /**
-     * Membaca Seluruh Konfigurasi UI & Memperbarui Label Nilai Slider
-     */
-    function getCurrentConfig() {
-      const fontSize = parseFloat(document.getElementById('fontSize').value) || 8.5;
-      const marginX = parseFloat(document.getElementById('marginX').value) || 14;
-      const marginY = parseFloat(document.getElementById('marginY').value) || 9;
-      const watermarkEnabled = document.getElementById('watermarkEnabled').checked;
-      const watermarkDensity = parseFloat(document.getElementById('watermarkDensity').value) || 21;
-      const watermarkX = parseFloat(document.getElementById('watermarkX').value) || 0;
-      const watermarkY = parseFloat(document.getElementById('watermarkY').value) || 0;
-      const watermarkScale = parseFloat(document.getElementById('watermarkScale').value) || 55;
-      const watermarkIncludeFirstPage = document.getElementById('watermarkIncludeFirstPage').checked;
-
-      document.getElementById('fontSizeVal').textContent = `${fontSize} pt`;
-      document.getElementById('marginXVal').textContent = `${marginX} mm`;
-      document.getElementById('marginYVal').textContent = `${marginY} mm`;
-      document.getElementById('watermarkDensityVal').textContent = `${watermarkDensity}%`;
-      document.getElementById('watermarkScaleVal').textContent = `${watermarkScale}%`;
-
-      const wmBody = document.getElementById('watermarkSettingsBody');
-      if (wmBody) {
-        wmBody.classList.toggle('opacity-50', !watermarkEnabled);
-      }
-
-      return {
-        splitDelimiter: document.getElementById('splitDelimiter').value,
-        splitMode: document.getElementById('splitMode').value,
-        footerLeft: document.getElementById('footerLeft').value,
-        footerCenter: document.getElementById('footerCenter').value,
-        footerRight: document.getElementById('footerRight').value,
-        headerLeft: document.getElementById('headerLeft').value,
-        headerCenter: document.getElementById('headerCenter').value,
-        headerRight: document.getElementById('headerRight').value,
-        watermarkEnabled,
-        watermarkDensity,
-        watermarkX,
-        watermarkY,
-        watermarkScale,
-        watermarkIncludeFirstPage,
-        fontFamily: document.getElementById('fontFamily').value,
-        fontStyle: document.getElementById('fontStyle').value,
-        fontSize,
-        marginX,
-        marginY,
-        textColor: document.getElementById('textColor').value || '#334155',
-        skipFirstPage: document.getElementById('skipFirstPage').checked,
-        centerAlignmentMode: document.getElementById('centerAlignmentMode').value
-      };
-    }
-
-    /**
-     * Template Cepat & Penyisipan Variabel Otomatis
-     */
-    function applyPreset(presetName) {
-      const sets = {
-        baitul_maal: {
-          headerLeft: '',
-          headerCenter: '',
-          headerRight: '',
-          footerLeft: 'Hal {page} dari {total}',
-          footerCenter: '{filename}',
-          footerRight: '',
-          centerAlignmentMode: 'left_offset'
-        },
-        split_student_report: {
-          headerLeft: '',
-          headerCenter: '',
-          headerRight: '',
-          footerLeft: 'Hal {page} dari {total}',
-          footerCenter: '{nama_siswa}',
-          footerRight: '{nama_rapor}',
-          centerAlignmentMode: 'center'
-        },
-        page_right: {
-          headerLeft: '',
-          headerCenter: '',
-          headerRight: '',
-          footerLeft: '',
-          footerCenter: '',
-          footerRight: 'Halaman {page} dari {total}',
-          centerAlignmentMode: 'center'
-        },
-        global_merge: {
-          headerLeft: '',
-          headerCenter: '',
-          headerRight: '',
-          footerLeft: '{nama_siswa}',
-          footerCenter: '',
-          footerRight: 'Hal. {global_page} / {global_total}',
-          centerAlignmentMode: 'center'
-        },
-        clear: {
-          headerLeft: '',
-          headerCenter: '',
-          headerRight: '',
-          footerLeft: '',
-          footerCenter: '',
-          footerRight: '',
-          centerAlignmentMode: 'center'
-        }
-      };
-
-      const selected = sets[presetName];
-      if (!selected) return;
-
-      document.getElementById('headerLeft').value = selected.headerLeft;
-      document.getElementById('headerCenter').value = selected.headerCenter;
-      document.getElementById('headerRight').value = selected.headerRight;
-      document.getElementById('footerLeft').value = selected.footerLeft;
-      document.getElementById('footerCenter').value = selected.footerCenter;
-      document.getElementById('footerRight').value = selected.footerRight;
-      document.getElementById('centerAlignmentMode').value = selected.centerAlignmentMode;
-
-      updatePreview();
-      showToast('Template teks berhasil diterapkan.', 'info');
-    }
-
-    function insertToken(token) {
-      const target = document.getElementById(appState.activeInputId) || document.getElementById('footerLeft');
-      if (!target) return;
-
-      const start = typeof target.selectionStart === 'number' ? target.selectionStart : target.value.length;
-      const end = typeof target.selectionEnd === 'number' ? target.selectionEnd : target.value.length;
-      const val = target.value;
-
-      target.value = val.slice(0, start) + token + val.slice(end);
-      target.focus();
-      const nextPos = start + token.length;
-      target.setSelectionRange(nextPos, nextPos);
-      updatePreview();
-    }
-
-    function setTextColor(hex) {
-      const colorInput = document.getElementById('textColor');
-      if (colorInput) {
-        colorInput.value = hex;
-        updatePreview();
-      }
-    }
-
-    /**
-     * Pengelolaan Logo Watermark Kustom & Konversi Transparansi PNG
-     */
-    function handleWatermarkFileUpload(file) {
-      if (!file || !file.type.startsWith('image/')) {
-        showToast('Pilih file gambar logo (.jpg, .png, atau .webp).', 'warning');
-        return;
-      }
-
-      const reader = new FileReader();
-      reader.onload = e => {
-        const dataUrl = e.target.result;
-        appState.customWatermarkUrl = dataUrl;
-        appState.cachedWatermarkPngBytes = null;
-
-        document.getElementById('watermarkThumbImg').src = dataUrl;
-        document.getElementById('watermarkPreviewImg').src = dataUrl;
-        document.getElementById('watermarkSourceText').textContent = file.name;
-        document.getElementById('btnResetWatermarkLogo').classList.remove('hidden');
-
-        updatePreview();
-        showToast(`Logo watermark "${file.name}" berhasil dimuat.`, 'success');
-      };
-      reader.readAsDataURL(file);
-    }
-
-    function resetWatermarkLogo() {
-      appState.customWatermarkUrl = null;
-      appState.cachedWatermarkPngBytes = null;
-
-      document.getElementById('watermarkThumbImg').src = DEFAULT_WATERMARK_URL;
-      document.getElementById('watermarkPreviewImg').src = DEFAULT_WATERMARK_URL;
-      document.getElementById('watermarkSourceText').textContent = 'Logo Resmi SMP Islam Plus Baitul Maal';
-      document.getElementById('btnResetWatermarkLogo').classList.add('hidden');
-      document.getElementById('watermarkFileInput').value = '';
-
-      updatePreview();
-      showToast('Logo watermark dikembalikan ke logo default sekolah.', 'info');
-    }
-
-    async function getPreparedWatermarkPngBytes() {
-      if (appState.cachedWatermarkPngBytes) {
-        return appState.cachedWatermarkPngBytes;
-      }
-
-      const srcUrl = appState.customWatermarkUrl || DEFAULT_WATERMARK_URL;
-
-      const loadImage = url =>
-        new Promise((resolve, reject) => {
-          const img = new Image();
-          img.crossOrigin = 'anonymous';
-          img.onload = () => resolve(img);
-          img.onerror = () => reject(new Error('Gagal memuat gambar logo watermark.'));
-          img.src = url;
-        });
-
-      try {
-        const img = await loadImage(srcUrl);
-        const canvas = document.createElement('canvas');
-        canvas.width = img.naturalWidth || img.width || 600;
-        canvas.height = img.naturalHeight || img.height || 600;
-        const ctx = canvas.getContext('2d');
-        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-
-        const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-        const data = imgData.data;
-        for (let i = 0; i < data.length; i += 4) {
-          const r = data[i];
-          const g = data[i + 1];
-          const b = data[i + 2];
-          const minChannel = Math.min(r, g, b);
-          if (minChannel >= 242) {
-            data[i + 3] = 0;
-          } else if (minChannel >= 220) {
-            const factor = (242 - minChannel) / 22;
-            data[i + 3] = Math.round(data[i + 3] * factor);
-          }
-        }
-        ctx.putImageData(imgData, 0, 0);
-
-        const pngBlob = await new Promise((resolve, reject) => {
-          canvas.toBlob(blob => {
-            if (blob) resolve(blob);
-            else reject(new Error('Gagal mengonversi logo watermark ke PNG.'));
-          }, 'image/png');
-        });
-
-        const pngBytes = await pngBlob.arrayBuffer();
-        appState.cachedWatermarkPngBytes = pngBytes;
-        return pngBytes;
-      } catch (err) {
-        console.warn('Kendala memuat logo watermark:', err);
-        throw new Error(
-          'Logo watermark default tidak dapat diakses karena pembatasan jaringan/CORS. Silakan klik "Ganti File Logo" untuk memilih file LogoSMPwarna.jpg dari perangkat Anda.'
-        );
-      }
-    }
-
-    /**
-     * Event Listener Input File, Drag & Drop, dan Fokus Kolom Teks
-     */
-    (function bindCoreListeners() {
-      const pdfInput = document.getElementById('pdfFileInput');
-      if (pdfInput) {
-        pdfInput.addEventListener('change', e => {
-          if (e.target.files && e.target.files.length > 0) {
-            handlePdfFiles(e.target.files);
-            e.target.value = '';
-          }
-        });
-      }
-
-      const dropZone = document.getElementById('dropZone');
-      if (dropZone) {
-        ['dragenter', 'dragover'].forEach(evtName => {
-          dropZone.addEventListener(evtName, e => {
-            e.preventDefault();
-            e.stopPropagation();
-            dropZone.classList.add('drag-over');
-          });
-        });
-        ['dragleave', 'drop'].forEach(evtName => {
-          dropZone.addEventListener(evtName, e => {
-            e.preventDefault();
-            e.stopPropagation();
-            dropZone.classList.remove('drag-over');
-          });
-        });
-        dropZone.addEventListener('drop', e => {
-          if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
-            handlePdfFiles(e.dataTransfer.files);
-          }
-        });
-      }
-
-      const wmInput = document.getElementById('watermarkFileInput');
-      if (wmInput) {
-        wmInput.addEventListener('change', e => {
-          if (e.target.files && e.target.files[0]) {
-            handleWatermarkFileUpload(e.target.files[0]);
-          }
-        });
-      }
-
-      ['headerLeft', 'headerCenter', 'headerRight', 'footerLeft', 'footerCenter', 'footerRight'].forEach(id => {
-        const el = document.getElementById(id);
-        if (el) {
-          el.addEventListener('focus', () => {
-            appState.activeInputId = id;
-          });
-        }
-      });
-    })();
-
-    /**
-     * Navigasi Pratinjau (Live Preview)
-     */
-    function selectPreviewFile(indexStr) {
-      appState.previewFileIndex = parseInt(indexStr, 10) || 0;
-      appState.previewPageNumber = 1;
-      appState.lastRenderedPdfKey = null;
-      renderFileList();
-      updatePreview();
-    }
-
-    function changePreviewPage(delta) {
-      const activeFile = appState.files[appState.previewFileIndex];
-      const maxPages = activeFile ? activeFile.pageCount : 3;
-      const next = appState.previewPageNumber + delta;
-      if (next >= 1 && next <= maxPages) {
-        appState.previewPageNumber = next;
-        appState.lastRenderedPdfKey = null;
-        updatePreview();
-      }
-    }
-
-    /**
-     * Merender halaman PDF ke canvas pratinjau secara aman
-     */
-    async function renderPdfPageToCanvas(activeFile, pageNumber, canvas, mockContent, sheet) {
-      const targetKey = `${activeFile.id}_${pageNumber}`;
-
-      if (appState.lastRenderedPdfKey === targetKey) {
-        sheet.style.aspectRatio = appState.lastRenderedAspectRatio;
-        canvas.classList.remove('hidden');
-        mockContent.classList.add('hidden');
-        return;
-      }
-
-      const renderSeq = ++appState.previewRenderSeq;
-
-      if (appState.activeRenderTask) {
-        try {
-          appState.activeRenderTask.cancel();
-        } catch (_) {}
-      }
-      if (appState.activeRenderPromise) {
-        try {
-          await appState.activeRenderPromise;
-        } catch (_) {}
-      }
-
-      if (renderSeq !== appState.previewRenderSeq) return;
-
-      try {
-        const pdfPage = await activeFile.pdfJsDoc.getPage(pageNumber);
-        if (renderSeq !== appState.previewRenderSeq) return;
-
-        const unscaledViewport = pdfPage.getViewport({ scale: 1 });
-        const aspectRatioStr = `${unscaledViewport.width} / ${unscaledViewport.height}`;
-        sheet.style.aspectRatio = aspectRatioStr;
-
-        const desiredWidth = 600;
-        const scale = desiredWidth / unscaledViewport.width;
-        const viewport = pdfPage.getViewport({ scale });
-
-        canvas.width = viewport.width;
-        canvas.height = viewport.height;
-        const ctx = canvas.getContext('2d');
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-        const renderTask = pdfPage.render({ canvasContext: ctx, viewport });
-        appState.activeRenderTask = renderTask;
-        appState.activeRenderPromise = renderTask.promise;
-
-        await renderTask.promise;
-
-        if (renderSeq === appState.previewRenderSeq) {
-          appState.lastRenderedPdfKey = targetKey;
-          appState.lastRenderedAspectRatio = aspectRatioStr;
-          appState.lastRenderedPageDimsMm = {
-            widthMm: unscaledViewport.width / MM_TO_PT,
-            heightMm: unscaledViewport.height / MM_TO_PT
-          };
-          canvas.classList.remove('hidden');
-          mockContent.classList.add('hidden');
-        }
-      } catch (err) {
-        if (err && err.name === 'RenderingCancelledException') return;
-        if (renderSeq === appState.previewRenderSeq) {
-          console.error('Gagal merender pratinjau halaman PDF:', err);
-          appState.lastRenderedPdfKey = null;
-          canvas.classList.add('hidden');
-          mockContent.classList.remove('hidden');
-        }
-      } finally {
-        if (renderSeq === appState.previewRenderSeq) {
-          appState.activeRenderTask = null;
-          appState.activeRenderPromise = null;
-        }
-      }
-    }
-
-    async function updatePreview() {
-      const cfg = getCurrentConfig();
-      const hasFiles = appState.files.length > 0;
-      const activeFile = hasFiles ? appState.files[appState.previewFileIndex] : null;
-
-      const totalPagesInFile = activeFile ? activeFile.pageCount : 3;
-      if (appState.previewPageNumber > totalPagesInFile) {
-        appState.previewPageNumber = totalPagesInFile;
-      }
-
-      let globalOffset = 0;
-      let globalTotal = 0;
-      if (hasFiles) {
-        for (let i = 0; i < appState.files.length; i++) {
-          if (i < appState.previewFileIndex) {
-            globalOffset += appState.files[i].pageCount;
-          }
-          globalTotal += appState.files[i].pageCount;
-        }
-      } else {
-        globalTotal = 3;
-      }
-
-      const sampleFileName = activeFile
-        ? activeFile.baseName
-        : 'Aldova Ferhan Sunaryo VII A1 RAPOR AKADEMIK SMT GANJIL TP 25_26';
-      const splitParts = splitFileNameParts(sampleFileName, cfg.splitDelimiter, cfg.splitMode);
-
-      document.getElementById('splitPreviewStudent').textContent = splitParts.studentName || '(Kosong)';
-      document.getElementById('splitPreviewReport').textContent = splitParts.reportName || '(Kosong)';
-
-      const context = {
-        page: appState.previewPageNumber,
-        total: totalPagesInFile,
-        filename: sampleFileName,
-        studentName: splitParts.studentName,
-        reportName: splitParts.reportName,
-        globalPage: globalOffset + appState.previewPageNumber,
-        globalTotal
-      };
-
-      document.getElementById('previewPageIndicator').textContent = `Hal ${context.page} / ${context.total}`;
-      document.getElementById('prevPreviewPageBtn').disabled = context.page <= 1;
-      document.getElementById('nextPreviewPageBtn').disabled = context.page >= context.total;
-
-      const canvas = document.getElementById('pdfPreviewCanvas');
-      const mockContent = document.getElementById('mockRaporContent');
-      const sheet = document.getElementById('paperPreviewSheet');
-
-      let pageWidthMm = 210;
-      let pageHeightMm = 330;
-
-      if (activeFile && activeFile.pdfJsDoc) {
-        await renderPdfPageToCanvas(activeFile, context.page, canvas, mockContent, sheet);
-        pageWidthMm = appState.lastRenderedPageDimsMm.widthMm;
-        pageHeightMm = appState.lastRenderedPageDimsMm.heightMm;
-      } else {
-        appState.lastRenderedPdfKey = null;
-        sheet.style.aspectRatio = '210 / 330';
-        canvas.classList.add('hidden');
-        mockContent.classList.remove('hidden');
-      }
-
-      const wmImgEl = document.getElementById('watermarkPreviewImg');
-      const showWatermarkOnPage = cfg.watermarkEnabled && (cfg.watermarkIncludeFirstPage || context.page > 1);
-      if (showWatermarkOnPage) {
-        wmImgEl.classList.remove('hidden');
-        const offsetXPercent = (cfg.watermarkX / pageWidthMm) * 100;
-        const offsetYPercent = (cfg.watermarkY / pageHeightMm) * 100;
-        wmImgEl.style.width = `${cfg.watermarkScale}%`;
-        wmImgEl.style.opacity = `${cfg.watermarkDensity / 100}`;
-        wmImgEl.style.transform = `translate(calc(-50% + ${offsetXPercent}%), calc(-50% - ${offsetYPercent}%))`;
-      } else {
-        wmImgEl.classList.add('hidden');
-      }
-
-      const overlayHeader = document.getElementById('overlayHeader');
-      const overlayFooter = document.getElementById('overlayFooter');
-
-      const hideOnThisPage = cfg.skipFirstPage && context.page === 1;
-      overlayHeader.style.opacity = hideOnThisPage ? '0.15' : '1';
-      overlayFooter.style.opacity = hideOnThisPage ? '0.15' : '1';
-
-      const padXPercent = Math.min(35, (cfg.marginX / pageWidthMm) * 100);
-      const posYPercent = Math.min(25, (cfg.marginY / pageHeightMm) * 100);
-
-      const sheetRenderedWidth = sheet.clientWidth || 350;
-      const pageWidthPt = pageWidthMm * MM_TO_PT;
-      const scaledFontPx = Math.max(6, (cfg.fontSize * sheetRenderedWidth) / pageWidthPt);
-
-      const fontCssMap = {
-        Helvetica: 'Helvetica, Arial, sans-serif',
-        TimesRoman: '"Times New Roman", Times, serif',
-        Courier: '"Courier New", Courier, monospace'
-      };
-
-      const isBold = cfg.fontStyle.includes('bold');
-      const isItalic = cfg.fontStyle.includes('italic');
-
-      [overlayHeader, overlayFooter].forEach(bar => {
-        bar.style.paddingLeft = `${padXPercent}%`;
-        bar.style.paddingRight = `${padXPercent}%`;
-        bar.style.fontFamily = fontCssMap[cfg.fontFamily] || fontCssMap.Helvetica;
-        bar.style.fontSize = `${scaledFontPx}px`;
-        bar.style.fontWeight = isBold ? '700' : '400';
-        bar.style.fontStyle = isItalic ? 'italic' : 'normal';
-        bar.style.color = cfg.textColor;
-      });
-
-      overlayHeader.style.top = `${posYPercent}%`;
-      overlayFooter.style.bottom = `${posYPercent}%`;
-
-      const fCenterEl = document.getElementById('prevFooterCenter');
-      const hCenterEl = document.getElementById('prevHeaderCenter');
-      if (cfg.centerAlignmentMode === 'left_offset') {
-        fCenterEl.classList.add('flex-1', 'text-left', 'pl-4');
-        fCenterEl.classList.remove('text-center');
-        hCenterEl.classList.add('flex-1', 'text-left', 'pl-4');
-        hCenterEl.classList.remove('text-center');
-      } else {
-        fCenterEl.classList.remove('flex-1', 'text-left', 'pl-4');
-        fCenterEl.classList.add('text-center');
-        hCenterEl.classList.remove('flex-1', 'text-left', 'pl-4');
-        hCenterEl.classList.add('text-center');
-      }
-
-      document.getElementById('prevHeaderLeft').textContent = resolvePlaceholders(cfg.headerLeft, context);
-      document.getElementById('prevHeaderCenter').textContent = resolvePlaceholders(cfg.headerCenter, context);
-      document.getElementById('prevHeaderRight').textContent = resolvePlaceholders(cfg.headerRight, context);
-
-      document.getElementById('prevFooterLeft').textContent = resolvePlaceholders(cfg.footerLeft, context);
-      document.getElementById('prevFooterCenter').textContent = resolvePlaceholders(cfg.footerCenter, context);
-      document.getElementById('prevFooterRight').textContent = resolvePlaceholders(cfg.footerRight, context);
-    }
-
-    document.querySelectorAll('.config-input').forEach(el => {
-      el.addEventListener('input', updatePreview);
-      el.addEventListener('change', updatePreview);
-    });
-    window.addEventListener('resize', updatePreview);
-
-    /**
-     * Konversi warna Hex (#RRGGBB) menjadi warna RGB PDF-Lib (0..1)
-     */
     function hexToPdfRgb(hex) {
       const clean = String(hex || '#334155').replace('#', '');
-      const fullHex = clean.length === 3
+      const full = clean.length === 3
         ? clean.split('').map(c => c + c).join('')
         : clean.padEnd(6, '0');
-      const r = parseInt(fullHex.slice(0, 2), 16) / 255;
-      const g = parseInt(fullHex.slice(2, 4), 16) / 255;
-      const b = parseInt(fullHex.slice(4, 6), 16) / 255;
-      return PDFLib.rgb(isNaN(r) ? 0.2 : r, isNaN(g) ? 0.25 : g, isNaN(b) ? 0.33 : b);
+      const r = parseInt(full.slice(0, 2), 16) / 255;
+      const g = parseInt(full.slice(2, 4), 16) / 255;
+      const b = parseInt(full.slice(4, 6), 16) / 255;
+      return PDFLib.rgb(
+        Number.isFinite(r) ? r : 0.2,
+        Number.isFinite(g) ? g : 0.25,
+        Number.isFinite(b) ? b : 0.33
+      );
     }
 
-    /**
-     * Menyematkan Font Standar PDF-Lib sesuai pilihan keluarga & gaya huruf
-     */
     async function embedSelectedFont(pdfDoc, family, style) {
       const { StandardFonts } = PDFLib;
-      const fontMap = {
+      const map = {
         Helvetica: {
           normal: StandardFonts.Helvetica,
           bold: StandardFonts.HelveticaBold,
@@ -2687,693 +2108,1739 @@
           bolditalic: StandardFonts.CourierBoldOblique
         }
       };
-      const selectedFamily = fontMap[family] || fontMap.Helvetica;
-      const fontEnum = selectedFamily[style] || selectedFamily.normal;
-      return await pdfDoc.embedFont(fontEnum);
+      const fontKey = (map[family] && map[family][style]) || StandardFonts.Helvetica;
+      return pdfDoc.embedFont(fontKey);
     }
 
-    /**
-     * Menggambar Watermark Logo Sekolah pada Halaman PDF
-     */
-    function stampPageWatermark(page, embeddedImage, cfg, pageNumberInFile) {
-      if (!cfg.watermarkEnabled || !embeddedImage) return;
-      if (!cfg.watermarkIncludeFirstPage && pageNumberInFile === 1) return;
-
-      const { width, height } = page.getSize();
-      const rotationAngle = page.getRotation().angle % 360;
-      const isRotated90or270 = rotationAngle === 90 || rotationAngle === 270;
-      const visualWidth = isRotated90or270 ? height : width;
-      const visualHeight = isRotated90or270 ? width : height;
-
-      const targetWidth = visualWidth * (cfg.watermarkScale / 100);
-      const aspectRatio = embeddedImage.height / embeddedImage.width;
-      const targetHeight = targetWidth * aspectRatio;
-
-      const offsetXPt = cfg.watermarkX * MM_TO_PT;
-      const offsetYPt = cfg.watermarkY * MM_TO_PT;
-      const vx = visualWidth / 2 - targetWidth / 2 + offsetXPt;
-      const vy = visualHeight / 2 - targetHeight / 2 + offsetYPt;
-
-      let px = vx;
-      let py = vy;
-      let rotate = PDFLib.degrees(0);
-
-      if (rotationAngle === 90) {
-        px = width - vy;
-        py = vx;
-        rotate = PDFLib.degrees(90);
-      } else if (rotationAngle === 180) {
-        px = width - vx;
-        py = height - vy;
-        rotate = PDFLib.degrees(180);
-      } else if (rotationAngle === 270) {
-        px = vy;
-        py = height - vx;
-        rotate = PDFLib.degrees(270);
+    // ==================== PEMECAH NAMA FILE & RESOLVER VARIABEL ====================
+    function splitFileNameParts(baseName, delimiter, mode) {
+      const full = String(baseName || '').trim();
+      const delim = String(delimiter || '').trim();
+      if (!full) {
+        return { namaSiswa: '', namaRapor: '' };
+      }
+      if (!delim) {
+        return { namaSiswa: full, namaRapor: '' };
       }
 
-      page.drawImage(embeddedImage, {
-        x: px,
-        y: py,
-        width: targetWidth,
-        height: targetHeight,
-        opacity: Math.max(0.01, Math.min(1, cfg.watermarkDensity / 100)),
-        rotate
+      const lowerFull = full.toLowerCase();
+      const lowerDelim = delim.toLowerCase();
+      const idx = lowerFull.indexOf(lowerDelim);
+
+      if (idx === -1) {
+        return { namaSiswa: full, namaRapor: '' };
+      }
+
+      if (mode === 'after_delimiter') {
+        const leftPart = full.slice(0, idx).replace(/[-_|\s]+$/, '').trim();
+        const rightPart = full.slice(idx + delim.length).replace(/^[-_|\s]+/, '').trim();
+        return { namaSiswa: leftPart, namaRapor: rightPart };
+      }
+
+      // Default: 'before_keyword' (Kata kunci ikut masuk ke nama_rapor)
+      const leftPart = full.slice(0, idx).replace(/[-_|\s]+$/, '').trim();
+      const rightPart = full.slice(idx).trim();
+      return { namaSiswa: leftPart, namaRapor: rightPart };
+    }
+
+    function resolvePlaceholders(template, ctx, cfg) {
+      if (!template) return '';
+      const parts = splitFileNameParts(ctx.baseName, cfg.splitDelimiter, cfg.splitMode);
+      return String(template)
+        .replace(/\{page\}/gi, String(ctx.page))
+        .replace(/\{total\}/gi, String(ctx.total))
+        .replace(/\{filename\}/gi, String(ctx.baseName || ''))
+        .replace(/\{nama_siswa\}/gi, parts.namaSiswa)
+        .replace(/\{nama_rapor\}/gi, parts.namaRapor)
+        .replace(/\{global_page\}/gi, String(ctx.globalPage))
+        .replace(/\{global_total\}/gi, String(ctx.globalTotal));
+    }
+
+    function getCurrentConfig() {
+      return {
+        splitDelimiter: document.getElementById('splitDelimiter')?.value ?? 'RAPOR',
+        splitMode: document.getElementById('splitMode')?.value || 'before_keyword',
+        footerLeft: document.getElementById('footerLeft')?.value ?? '',
+        footerCenter: document.getElementById('footerCenter')?.value ?? '',
+        footerRight: document.getElementById('footerRight')?.value ?? '',
+        headerLeft: document.getElementById('headerLeft')?.value ?? '',
+        headerCenter: document.getElementById('headerCenter')?.value ?? '',
+        headerRight: document.getElementById('headerRight')?.value ?? '',
+        watermarkEnabled: Boolean(document.getElementById('watermarkEnabled')?.checked),
+        watermarkDensity: Math.max(5, Math.min(100, Number(document.getElementById('watermarkDensity')?.value || 21))),
+        watermarkX: Number(document.getElementById('watermarkX')?.value || 0),
+        watermarkY: Number(document.getElementById('watermarkY')?.value || 0),
+        watermarkScale: Math.max(15, Math.min(100, Number(document.getElementById('watermarkScale')?.value || 55))),
+        watermarkIncludeFirstPage: Boolean(document.getElementById('watermarkIncludeFirstPage')?.checked),
+        fontFamily: document.getElementById('fontFamily')?.value || 'Helvetica',
+        fontStyle: document.getElementById('fontStyle')?.value || 'normal',
+        fontSize: Math.max(6, Math.min(18, Number(document.getElementById('fontSize')?.value || 8.5))),
+        marginX: Math.max(2, Number(document.getElementById('marginX')?.value || 14)),
+        marginY: Math.max(2, Number(document.getElementById('marginY')?.value || 9)),
+        textColor: document.getElementById('textColor')?.value || '#334155',
+        skipFirstPage: Boolean(document.getElementById('skipFirstPage')?.checked),
+        centerAlignmentMode: document.getElementById('centerAlignmentMode')?.value || 'center'
+      };
+    }
+
+    // ==================== PRESET, TOKEN & WARNA ====================
+    function applyPreset(presetName) {
+      const fLeft = document.getElementById('footerLeft');
+      const fCenter = document.getElementById('footerCenter');
+      const fRight = document.getElementById('footerRight');
+      const hLeft = document.getElementById('headerLeft');
+      const hCenter = document.getElementById('headerCenter');
+      const hRight = document.getElementById('headerRight');
+      const centerMode = document.getElementById('centerAlignmentMode');
+
+      if (presetName === 'baitul_maal') {
+        fLeft.value = 'Hal {page} dari {total}';
+        fCenter.value = '{filename}';
+        fRight.value = '';
+        hLeft.value = '';
+        hCenter.value = '';
+        hRight.value = '';
+        if (centerMode) centerMode.value = 'left_offset';
+      } else if (presetName === 'split_student_report') {
+        fLeft.value = 'Hal {page} dari {total}';
+        fCenter.value = '{nama_siswa}';
+        fRight.value = '{nama_rapor}';
+        hLeft.value = '';
+        hCenter.value = '';
+        hRight.value = '';
+        if (centerMode) centerMode.value = 'center';
+      } else if (presetName === 'page_right') {
+        fLeft.value = '';
+        fCenter.value = '';
+        fRight.value = 'Halaman {page} dari {total}';
+        hLeft.value = '';
+        hCenter.value = '';
+        hRight.value = '';
+      } else if (presetName === 'global_merge') {
+        fLeft.value = '{nama_siswa}';
+        fCenter.value = '';
+        fRight.value = 'Hal {global_page} / {global_total}';
+        hLeft.value = '';
+        hCenter.value = '';
+        hRight.value = '';
+      } else if (presetName === 'clear') {
+        fLeft.value = '';
+        fCenter.value = '';
+        fRight.value = '';
+        hLeft.value = '';
+        hCenter.value = '';
+        hRight.value = '';
+      }
+
+      updatePreview();
+      showToast('Template teks berhasil diterapkan.', 'success');
+    }
+
+    function insertToken(token) {
+      const target = document.getElementById(appState.activeInputId) || document.getElementById('footerLeft');
+      if (!target) return;
+
+      const start = target.selectionStart ?? target.value.length;
+      const end = target.selectionEnd ?? target.value.length;
+      const val = target.value;
+      target.value = val.slice(0, start) + token + val.slice(end);
+      target.focus();
+      const cursor = start + token.length;
+      target.setSelectionRange(cursor, cursor);
+      updatePreview();
+    }
+
+    function setTextColor(hex) {
+      const input = document.getElementById('textColor');
+      if (input) {
+        input.value = hex;
+        updatePreview();
+      }
+    }
+
+    // ==================== UNGGAH & MANAJEMEN DAFTAR FILE PDF ====================
+    async function addPdfArrayBufferToState(fileName, arrayBuffer, extraMeta = {}) {
+      const cleanName = String(fileName || 'Dokumen.pdf').trim();
+      const baseName = cleanName.replace(/\.pdf$/i, '');
+
+      // Validasi dengan PDF-Lib & PDF.js
+      const pdfDoc = await PDFLib.PDFDocument.load(arrayBuffer.slice(0), { ignoreEncryption: true });
+      const pageCount = pdfDoc.getPageCount();
+      if (pageCount <= 0) {
+        throw new Error(`File "${cleanName}" tidak memiliki halaman.`);
+      }
+
+      let pdfJsDoc = null;
+      if (window.pdfjsLib) {
+        pdfJsDoc = await pdfjsLib.getDocument({ data: arrayBuffer.slice(0) }).promise;
+      }
+
+      appState.files.push({
+        id: `pdf_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+        fileName: cleanName.toLowerCase().endsWith('.pdf') ? cleanName : `${cleanName}.pdf`,
+        baseName,
+        arrayBuffer,
+        pageCount,
+        pdfJsDoc,
+        ...extraMeta
       });
     }
 
-    /**
-     * Menggambar Teks Header & Footer ke Halaman PDF
-     */
-    function stampPageHeaderFooter(page, font, cfg, context) {
-      if (cfg.skipFirstPage && context.page === 1) return;
+    async function handlePdfFilesUpload(fileList) {
+      const incoming = Array.from(fileList || []).filter(
+        f => f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf')
+      );
+      if (incoming.length === 0) {
+        showToast('Pilih file dengan format PDF (.pdf).', 'warning');
+        return;
+      }
 
-      const { width, height } = page.getSize();
-      const rotationAngle = page.getRotation().angle % 360;
-      const color = hexToPdfRgb(cfg.textColor);
-      const size = cfg.fontSize;
-      const marginXPt = cfg.marginX * MM_TO_PT;
-      const marginYPt = cfg.marginY * MM_TO_PT;
+      let loadedCount = 0;
+      for (const file of incoming) {
+        try {
+          const buf = await file.arrayBuffer();
+          await addPdfArrayBufferToState(file.name, buf);
+          loadedCount++;
+        } catch (err) {
+          console.error(`Gagal membaca ${file.name}:`, err);
+          showToast(`Gagal memuat "${file.name}": ${err.message}`, 'error');
+        }
+      }
 
-      const hLeft = sanitizeWinAnsi(resolvePlaceholders(cfg.headerLeft, context));
-      const hCenter = sanitizeWinAnsi(resolvePlaceholders(cfg.headerCenter, context));
-      const hRight = sanitizeWinAnsi(resolvePlaceholders(cfg.headerRight, context));
+      if (loadedCount > 0) {
+        appState.previewFileIndex = Math.min(appState.previewFileIndex, appState.files.length - 1);
+        appState.previewPageNumber = 1;
+        appState.lastRenderedKey = '';
+        renderFileList();
+        updatePreview();
+        showToast(`${loadedCount} file PDF berhasil ditambahkan.`, 'success');
+      }
+    }
 
-      const fLeft = sanitizeWinAnsi(resolvePlaceholders(cfg.footerLeft, context));
-      const fCenter = sanitizeWinAnsi(resolvePlaceholders(cfg.footerCenter, context));
-      const fRight = sanitizeWinAnsi(resolvePlaceholders(cfg.footerRight, context));
+    function renderFileList() {
+      const container = document.getElementById('fileListContainer');
+      const controls = document.getElementById('fileListControls');
+      const statsBadge = document.getElementById('fileStatsBadge');
+      const totalFilesEl = document.getElementById('totalFilesCount');
+      const totalPagesEl = document.getElementById('totalPagesCount');
+      const selectorWrap = document.getElementById('previewFileSelectorWrapper');
+      const selector = document.getElementById('previewFileSelect');
 
-      const isRotated90or270 = rotationAngle === 90 || rotationAngle === 270;
-      const visualWidth = isRotated90or270 ? height : width;
-      const visualHeight = isRotated90or270 ? width : height;
+      if (!container) return;
 
-      const drawVisualText = (text, vx, vy) => {
-        if (!text) return;
-        let px = vx;
-        let py = vy;
-        let rotate = PDFLib.degrees(0);
+      const count = appState.files.length;
+      const totalPages = appState.files.reduce((sum, f) => sum + f.pageCount, 0);
 
-        if (rotationAngle === 90) {
-          px = width - vy;
-          py = vx;
-          rotate = PDFLib.degrees(90);
-        } else if (rotationAngle === 180) {
-          px = width - vx;
-          py = height - vy;
-          rotate = PDFLib.degrees(180);
-        } else if (rotationAngle === 270) {
-          px = vy;
-          py = height - vx;
-          rotate = PDFLib.degrees(270);
+      if (count === 0) {
+        controls?.classList.add('hidden');
+        controls?.classList.remove('flex');
+        statsBadge?.classList.add('hidden');
+        statsBadge?.classList.remove('flex');
+        selectorWrap?.classList.add('hidden');
+        container.innerHTML = `
+          <div class="text-center py-6 px-4 rounded-xl bg-slate-50 border border-slate-200/70 text-xs text-slate-400">
+            Belum ada file PDF yang ditambahkan. Unggah file rapor secara manual atau ambil dari Google Drive kelas.
+          </div>
+        `;
+        return;
+      }
+
+      controls?.classList.remove('hidden');
+      controls?.classList.add('flex');
+      statsBadge?.classList.remove('hidden');
+      statsBadge?.classList.add('flex');
+      if (totalFilesEl) totalFilesEl.textContent = `${count} File`;
+      if (totalPagesEl) totalPagesEl.textContent = `${totalPages} Halaman`;
+
+      if (selectorWrap && selector) {
+        selectorWrap.classList.toggle('hidden', count <= 1);
+        selector.innerHTML = appState.files
+          .map(
+            (f, idx) =>
+              `<option value="${idx}" ${idx === appState.previewFileIndex ? 'selected' : ''}>${idx + 1}. ${escapeHtml(f.fileName)} (${f.pageCount} hal)</option>`
+          )
+          .join('');
+      }
+
+      container.innerHTML = appState.files
+        .map((f, idx) => {
+          const isActive = idx === appState.previewFileIndex;
+          return `
+            <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl border transition ${
+              isActive
+                ? 'bg-baitul-50/70 border-baitul-400'
+                : 'bg-white hover:bg-slate-50 border-slate-200'
+            }">
+              <button
+                type="button"
+                onclick="selectPreviewFile(${idx})"
+                class="flex items-center gap-2.5 min-w-0 flex-1 text-left cursor-pointer"
+              >
+                <span class="w-6 h-6 rounded-lg ${
+                  isActive ? 'bg-baitul-800 text-white' : 'bg-slate-100 text-slate-600'
+                } text-[11px] font-bold flex items-center justify-center shrink-0">
+                  ${idx + 1}
+                </span>
+                <div class="min-w-0 flex-1">
+                  <p class="text-xs font-semibold text-slate-800 truncate">${escapeHtml(f.fileName)}</p>
+                  <p class="text-[11px] text-slate-500">${f.pageCount} halaman ${f.driveFileId ? '• Google Drive' : ''}</p>
+                </div>
+              </button>
+              <div class="flex items-center gap-1 shrink-0">
+                <button
+                  type="button"
+                  onclick="moveFile(${idx}, -1)"
+                  ${idx === 0 ? 'disabled' : ''}
+                  class="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 disabled:opacity-30 text-slate-700 cursor-pointer"
+                  title="Geser ke atas"
+                >
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7" />
+                  </svg>
+                </button>
+                <button
+                  type="button"
+                  onclick="moveFile(${idx}, 1)"
+                  ${idx === count - 1 ? 'disabled' : ''}
+                  class="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 disabled:opacity-30 text-slate-700 cursor-pointer"
+                  title="Geser ke bawah"
+                >
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                  </svg>
+                </button>
+                <button
+                  type="button"
+                  onclick="removeFile('${f.id}')"
+                  class="p-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 cursor-pointer"
+                  title="Hapus file ini"
+                >
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    function moveFile(index, direction) {
+      const targetIdx = index + direction;
+      if (targetIdx < 0 || targetIdx >= appState.files.length) return;
+      const temp = appState.files[index];
+      appState.files[index] = appState.files[targetIdx];
+      appState.files[targetIdx] = temp;
+
+      if (appState.previewFileIndex === index) {
+        appState.previewFileIndex = targetIdx;
+      } else if (appState.previewFileIndex === targetIdx) {
+        appState.previewFileIndex = index;
+      }
+      appState.lastRenderedKey = '';
+      renderFileList();
+      updatePreview();
+    }
+
+    function removeFile(id) {
+      const idx = appState.files.findIndex(f => f.id === id);
+      if (idx === -1) return;
+      appState.files.splice(idx, 1);
+      appState.previewFileIndex = Math.max(0, Math.min(appState.previewFileIndex, appState.files.length - 1));
+      appState.previewPageNumber = 1;
+      appState.lastRenderedKey = '';
+      renderFileList();
+      updatePreview();
+    }
+
+    function sortFiles(order = 'asc') {
+      appState.files.sort((a, b) => {
+        const cmp = a.baseName.localeCompare(b.baseName, 'id', { numeric: true, sensitivity: 'base' });
+        return order === 'asc' ? cmp : -cmp;
+      });
+      appState.previewFileIndex = 0;
+      appState.previewPageNumber = 1;
+      appState.lastRenderedKey = '';
+      renderFileList();
+      updatePreview();
+      showToast(`Daftar file diurutkan ${order === 'asc' ? 'A–Z' : 'Z–A'}.`, 'info');
+    }
+
+    function selectPreviewFile(idx) {
+      const parsed = Number(idx);
+      if (!Number.isFinite(parsed) || parsed < 0 || parsed >= appState.files.length) return;
+      appState.previewFileIndex = parsed;
+      appState.previewPageNumber = 1;
+      appState.lastRenderedKey = '';
+      renderFileList();
+      updatePreview();
+    }
+
+    function changePreviewPage(delta) {
+      const activeFile = appState.files[appState.previewFileIndex];
+      const maxPage = activeFile ? activeFile.pageCount : 3;
+      const next = Math.max(1, Math.min(maxPage, appState.previewPageNumber + delta));
+      if (next === appState.previewPageNumber) return;
+      appState.previewPageNumber = next;
+      appState.lastRenderedKey = '';
+      updatePreview();
+    }
+
+    // ==================== INTEGRASI GOOGLE DRIVE PER KELAS ====================
+    function isValidGasWebAppUrl(url) {
+      const clean = String(url || '').trim();
+      return /^https:\/\/script\.google\.com\/macros\/s\/[a-zA-Z0-9_-]+\/exec(\?.*)?$/i.test(clean);
+    }
+
+    function getEffectiveGasWebAppUrl() {
+      const stored = String(appState.gasWebAppUrl || '').trim();
+      if (isValidGasWebAppUrl(stored)) return stored.split('?')[0];
+      const fallback = String(DEFAULT_GAS_WEBAPP_URL || '').trim();
+      if (isValidGasWebAppUrl(fallback)) return fallback.split('?')[0];
+      return '';
+    }
+
+    function updateGasConnectionBadge() {
+      const dot = document.getElementById('gasStatusDot');
+      if (!dot) return;
+      const active = Boolean(getEffectiveGasWebAppUrl());
+      dot.className = active
+        ? 'w-2 h-2 rounded-full bg-emerald-500'
+        : 'w-2 h-2 rounded-full bg-amber-500';
+    }
+
+    function initGdriveClassSelector() {
+      const select = document.getElementById('gdriveClassSelect');
+      if (!select) return;
+
+      const optionsHtml = GDRIVE_CLASS_FOLDERS.map(
+        cls => `<option value="${cls.folderId}">${cls.label} — Folder Rapor Google Drive</option>`
+      ).join('');
+      select.innerHTML =
+        optionsHtml + `<option value="CUSTOM">Folder Kustom (Masukkan ID / Link Drive)...</option>`;
+
+      try {
+        const savedUrl = localStorage.getItem(GAS_WEBAPP_URL_STORAGE) || '';
+        appState.gasWebAppUrl = savedUrl || DEFAULT_GAS_WEBAPP_URL;
+        const urlInput = document.getElementById('gasWebAppUrlInput');
+        if (urlInput && appState.gasWebAppUrl) {
+          urlInput.value = appState.gasWebAppUrl;
+        }
+      } catch (_) {
+        appState.gasWebAppUrl = DEFAULT_GAS_WEBAPP_URL;
+      }
+      updateGasConnectionBadge();
+    }
+
+    function switchFileSourceTab(tab) {
+      appState.sourceTab = tab;
+      const tabManual = document.getElementById('tabSourceManual');
+      const tabGdrive = document.getElementById('tabSourceGdrive');
+      const dropZone = document.getElementById('dropZone');
+      const gdrivePanel = document.getElementById('gdriveSourcePanel');
+
+      if (tab === 'gdrive') {
+        tabGdrive.className =
+          'py-2 px-3 rounded-lg text-xs sm:text-sm font-bold bg-white text-baitul-800 shadow-xs flex items-center justify-center gap-2 transition cursor-pointer';
+        tabManual.className =
+          'py-2 px-3 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-baitul-800 flex items-center justify-center gap-2 transition cursor-pointer';
+        dropZone?.classList.add('hidden');
+        gdrivePanel?.classList.remove('hidden');
+      } else {
+        tabManual.className =
+          'py-2 px-3 rounded-lg text-xs sm:text-sm font-bold bg-white text-baitul-800 shadow-xs flex items-center justify-center gap-2 transition cursor-pointer';
+        tabGdrive.className =
+          'py-2 px-3 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-baitul-800 flex items-center justify-center gap-2 transition cursor-pointer';
+        dropZone?.classList.remove('hidden');
+        gdrivePanel?.classList.add('hidden');
+      }
+    }
+
+    function extractDriveFolderId(raw) {
+      const val = String(raw || '').trim();
+      if (!val) return '';
+      const folderMatch = val.match(/\/folders\/([a-zA-Z0-9_-]+)/);
+      if (folderMatch) return folderMatch[1];
+      const idMatch = val.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+      if (idMatch) return idMatch[1];
+      return val;
+    }
+
+    function getActiveGdriveFolderInfo() {
+      const select = document.getElementById('gdriveClassSelect');
+      const val = select?.value || GDRIVE_CLASS_FOLDERS[0].folderId;
+      if (val === 'CUSTOM') {
+        const customRaw = document.getElementById('gdriveCustomFolderInput')?.value || '';
+        const folderId = extractDriveFolderId(customRaw);
+        return { code: 'Kustom', label: 'Folder Kustom', folderId };
+      }
+      const found = GDRIVE_CLASS_FOLDERS.find(c => c.folderId === val) || GDRIVE_CLASS_FOLDERS[0];
+      return found;
+    }
+
+    function onGdriveClassChange(val) {
+      const customWrap = document.getElementById('gdriveCustomFolderWrapper');
+      const linkEl = document.getElementById('gdriveOpenFolderLink');
+      const resultsBox = document.getElementById('gdriveResultsBox');
+
+      if (val === 'CUSTOM') {
+        customWrap?.classList.remove('hidden');
+      } else {
+        customWrap?.classList.add('hidden');
+        if (linkEl) linkEl.href = `https://drive.google.com/drive/folders/${val}`;
+      }
+
+      appState.gdriveFiles = [];
+      appState.gdriveSelectedIds.clear();
+      resultsBox?.classList.add('hidden');
+    }
+
+    function saveGasWebAppUrl() {
+      const input = document.getElementById('gasWebAppUrlInput');
+      const rawUrl = (input?.value || '').trim();
+
+      if (!rawUrl) {
+        appState.gasWebAppUrl = '';
+        try {
+          localStorage.removeItem(GAS_WEBAPP_URL_STORAGE);
+        } catch (_) {}
+        updateGasConnectionBadge();
+        showToast('Link Web App dihapus.', 'info');
+        return;
+      }
+
+      if (!isValidGasWebAppUrl(rawUrl)) {
+        showToast(
+          'Format URL tidak valid. Pastikan berawalan https://script.google.com/macros/s/ dan berakhiran /exec',
+          'warning'
+        );
+        return;
+      }
+
+      const cleanUrl = rawUrl.split('?')[0];
+      appState.gasWebAppUrl = cleanUrl;
+      if (input) input.value = cleanUrl;
+      try {
+        localStorage.setItem(GAS_WEBAPP_URL_STORAGE, cleanUrl);
+      } catch (_) {}
+      updateGasConnectionBadge();
+      showToast('Link Web App Google Apps Script berhasil disimpan!', 'success');
+    }
+
+    async function testGasWebAppConnection() {
+      const webAppUrl = getEffectiveGasWebAppUrl();
+      if (!webAppUrl) {
+        showToast('Masukkan dan simpan URL Web App (/exec) terlebih dahulu.', 'warning');
+        return;
+      }
+
+      try {
+        showToast('Menguji koneksi ke Google Apps Script...', 'info');
+        const res = await fetch(`${webAppUrl}?action=ping`, { method: 'GET', redirect: 'follow' });
+        const data = await res.json();
+        if (data && data.status === 'ok') {
+          showToast(`Terhubung! ${data.message || 'Web App siap digunakan.'}`, 'success');
+        } else {
+          throw new Error(data?.message || 'Respons Web App tidak valid.');
+        }
+      } catch (err) {
+        console.error('Gagal tes koneksi Web App:', err);
+        showToast(
+          'Koneksi gagal. Pastikan deployment Web App disetel ke "Execute as: Me" dan "Who has access: Anyone".',
+          'error'
+        );
+      }
+    }
+
+    function copyGasCodeSnippet() {
+      const gasSource = [
+        "const CLASS_FOLDER_MAP = {",
+        "  '7A1': '1FpWavp7sdPnH-ccDS3oSuGvYZ3sjRONe', '7A2': '1J7TlGYdqwR7gvNWQSpAhuMHInpLxpmlO',",
+        "  '7B1': '17I_SN5gYHarr8EW4mJ8Ikt3aWo9Em1eW', '7B2': '1MZFkREy-XbFVyLR1HAuze5vO5qJye0SJ',",
+        "  '8A1': '1WExYQ7Y_PoIPI9cMB5Nbp7wNM2X0pmrD', '8A2': '103wEgD_65VctOHPXAvUg8vw0UQkiGYrw',",
+        "  '8B1': '1msfcpkzu_I0N94XoRwn-DFUC8bCc786m', '8B2': '1UltW8GSgfNV3H-ENSrL56CgKUStIQZ19',",
+        "  '9A1': '1Na9zHuU-E9HnWpk3N720UmwW0IbuSasp', '9A2': '1AdNzlnLt1Kf9uqIC9HRQfzyjbsEx7WzO',",
+        "  '9B1': '1d3HtBlWP3myrNgKJuxTOhc-QYXOYhbB1', '9B2': '1gH_vX3YZ6AlmhJsvDc4SEcvZiKmoCbnV'",
+        "};",
+        "function createJsonResponse(payload) {",
+        "  return ContentService.createTextOutput(JSON.stringify(payload)).setMimeType(ContentService.MimeType.JSON);",
+        "}",
+        "function doGet(e) {",
+        "  try {",
+        "    const params = (e && e.parameter) ? e.parameter : {};",
+        "    const action = String(params.action || 'ping').trim().toLowerCase();",
+        "    if (action === 'ping') return createJsonResponse({ status: 'ok', message: 'Web App aktif dan siap membaca folder Google Drive.' });",
+        "    if (action === 'list') {",
+        "      const classCode = String(params.classCode || '').trim().toUpperCase();",
+        "      const folderId = String(params.folderId || CLASS_FOLDER_MAP[classCode] || '').trim();",
+        "      if (!folderId) return createJsonResponse({ status: 'error', message: 'Parameter folderId tidak ditemukan.' });",
+        "      const folder = DriveApp.getFolderById(folderId);",
+        "      const pdfIterator = folder.getFilesByType(MimeType.PDF);",
+        "      const files = [];",
+        "      while (pdfIterator.hasNext()) {",
+        "        const file = pdfIterator.next();",
+        "        if (file.isTrashed()) continue;",
+        "        files.push({ id: file.getId(), name: file.getName(), size: file.getSize() });",
+        "      }",
+        "      files.sort(function (a, b) { return a.name.localeCompare(b.name, 'id', { numeric: true, sensitivity: 'base' }); });",
+        "      return createJsonResponse({ status: 'ok', folderId: folderId, folderName: folder.getName(), count: files.length, files: files });",
+        "    }",
+        "    if (action === 'download') {",
+        "      const fileId = String(params.fileId || '').trim();",
+        "      if (!fileId) return createJsonResponse({ status: 'error', message: 'Parameter fileId tidak ditemukan.' });",
+        "      const file = DriveApp.getFileById(fileId);",
+        "      if (file.isTrashed()) return createJsonResponse({ status: 'error', message: 'File berada di Trash.' });",
+        "      const blob = file.getBlob();",
+        "      return createJsonResponse({ status: 'ok', id: file.getId(), name: file.getName(), mimeType: 'application/pdf', base64: Utilities.base64Encode(blob.getBytes()) });",
+        "    }",
+        "    return createJsonResponse({ status: 'error', message: 'Action tidak dikenali.' });",
+        "  } catch (err) {",
+        "    return createJsonResponse({ status: 'error', message: err && err.message ? err.message : String(err) });",
+        "  }",
+        "}"
+      ].join('\n');
+
+      const tempArea = document.createElement('textarea');
+      tempArea.value = gasSource;
+      tempArea.style.position = 'fixed';
+      tempArea.style.opacity = '0';
+      document.body.appendChild(tempArea);
+      tempArea.select();
+      try {
+        document.execCommand('copy');
+        showToast('Kode Code.gs berhasil disalin ke clipboard! Tempel di script.google.com lalu Deploy sebagai Web App.', 'success');
+      } catch (_) {
+        showToast('Gagal menyalin otomatis. Silakan salin dari file Code.gs yang tersedia.', 'warning');
+      } finally {
+        tempArea.remove();
+      }
+    }
+
+    async function fetchGdriveFolderFiles() {
+      if (appState.gdriveIsLoading) return;
+
+      const webAppUrl = getEffectiveGasWebAppUrl();
+      if (!webAppUrl) {
+        showToast(
+          'Masukkan dan simpan URL Web App Google Apps Script (Code.gs) terlebih dahulu agar folder dapat diakses.',
+          'warning'
+        );
+        document.getElementById('gasWebAppUrlInput')?.focus();
+        return;
+      }
+
+      const info = getActiveGdriveFolderInfo();
+      if (!info.folderId) {
+        showToast('Masukkan ID Folder atau Link Google Drive terlebih dahulu.', 'warning');
+        return;
+      }
+
+      if (info.code === 'Kustom') {
+        const linkEl = document.getElementById('gdriveOpenFolderLink');
+        if (linkEl) linkEl.href = `https://drive.google.com/drive/folders/${info.folderId}`;
+      }
+
+      appState.gdriveIsLoading = true;
+      const btn = document.getElementById('btnFetchGdriveList');
+      const originalBtnHtml = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = `<span class="animate-pulse">Memuat ${escapeHtml(info.label)}...</span>`;
+
+      try {
+        const requestUrl = `${webAppUrl}?action=list&folderId=${encodeURIComponent(info.folderId)}&classCode=${encodeURIComponent(info.code)}`;
+        const res = await fetch(requestUrl, { method: 'GET', redirect: 'follow' });
+        if (!res.ok) {
+          throw new Error(`HTTP Error ${res.status} saat menghubungi Web App.`);
         }
 
-        page.drawText(text, {
-          x: px,
-          y: py,
-          size,
-          font,
-          color,
-          rotate
-        });
+        const data = await res.json();
+        if (data.status !== 'ok') {
+          throw new Error(data.message || 'Gagal membaca folder Google Drive.');
+        }
+
+        const pdfFiles = Array.isArray(data.files) ? data.files : [];
+        if (pdfFiles.length === 0) {
+          showToast(
+            `Tidak ditemukan file PDF di folder "${data.folderName || info.label}".`,
+            'warning'
+          );
+          document.getElementById('gdriveResultsBox').classList.add('hidden');
+          return;
+        }
+
+        appState.gdriveFiles = pdfFiles;
+        appState.gdriveSelectedIds = new Set(pdfFiles.map(f => f.id));
+        document.getElementById('gdriveSearchInput').value = '';
+        document.getElementById('gdriveResultsBox').classList.remove('hidden');
+        renderGdriveFilesList();
+        showToast(
+          `Ditemukan ${pdfFiles.length} file PDF rapor di ${data.folderName || info.label}.`,
+          'success'
+        );
+      } catch (err) {
+        console.error('Gagal memuat daftar Google Drive:', err);
+        showToast(err.message || 'Gagal memuat file dari Google Drive.', 'error');
+      } finally {
+        appState.gdriveIsLoading = false;
+        btn.disabled = false;
+        btn.innerHTML = originalBtnHtml;
+      }
+    }
+
+    function renderGdriveFilesList() {
+      const listEl = document.getElementById('gdriveFilesListContainer');
+      const counterEl = document.getElementById('gdriveSelectedCounter');
+      const importBtn = document.getElementById('btnImportSelectedGdrive');
+      const importLabel = document.getElementById('btnImportSelectedGdriveLabel');
+      const query = (document.getElementById('gdriveSearchInput')?.value || '').trim().toLowerCase();
+
+      if (!listEl) return;
+
+      const filtered = appState.gdriveFiles.filter(f =>
+        f.name.toLowerCase().includes(query)
+      );
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<div class="p-3 text-center text-xs text-slate-400">Tidak ada nama siswa yang cocok dengan "${escapeHtml(query)}".</div>`;
+      } else {
+        listEl.innerHTML = filtered
+          .map(file => {
+            const checked = appState.gdriveSelectedIds.has(file.id);
+            const alreadyImported = appState.files.some(existing => existing.driveFileId === file.id);
+            return `
+              <label class="flex items-center justify-between gap-2.5 px-3 py-2 hover:bg-baitul-50/50 cursor-pointer select-none">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <input
+                    type="checkbox"
+                    ${checked ? 'checked' : ''}
+                    onchange="toggleGdriveFileSelection('${file.id}', this.checked)"
+                    class="w-4 h-4 rounded text-baitul-700 focus:ring-baitul-600 shrink-0"
+                  />
+                  <span class="text-xs font-medium text-slate-800 truncate">${escapeHtml(file.name)}</span>
+                </div>
+                ${
+                  alreadyImported
+                    ? '<span class="text-[10px] font-semibold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full shrink-0">Sudah masuk</span>'
+                    : ''
+                }
+              </label>
+            `;
+          })
+          .join('');
+      }
+
+      const selectedCount = appState.gdriveSelectedIds.size;
+      if (counterEl) counterEl.textContent = `${selectedCount} file terpilih`;
+      if (importBtn) importBtn.disabled = selectedCount === 0;
+      if (importLabel) {
+        importLabel.textContent =
+          selectedCount > 0
+            ? `Tambahkan ${selectedCount} File Terpilih ke Daftar Rapor`
+            : 'Pilih Minimal 1 File Rapor';
+      }
+    }
+
+    function toggleGdriveFileSelection(fileId, isChecked) {
+      if (isChecked) {
+        appState.gdriveSelectedIds.add(fileId);
+      } else {
+        appState.gdriveSelectedIds.delete(fileId);
+      }
+      renderGdriveFilesList();
+    }
+
+    function toggleSelectAllGdriveFiles(selectAll) {
+      const query = (document.getElementById('gdriveSearchInput')?.value || '').trim().toLowerCase();
+      const targetFiles = appState.gdriveFiles.filter(f => f.name.toLowerCase().includes(query));
+      for (const f of targetFiles) {
+        if (selectAll) {
+          appState.gdriveSelectedIds.add(f.id);
+        } else {
+          appState.gdriveSelectedIds.delete(f.id);
+        }
+      }
+      renderGdriveFilesList();
+    }
+
+    function base64ToArrayBuffer(base64) {
+      const cleanBase64 = String(base64 || '').replace(/\s/g, '');
+      const binaryString = atob(cleanBase64);
+      const len = binaryString.length;
+      const bytes = new Uint8Array(len);
+      for (let i = 0; i < len; i++) {
+        bytes[i] = binaryString.charCodeAt(i);
+      }
+      return bytes.buffer;
+    }
+
+    function isValidPdfBuffer(buffer) {
+      if (!buffer || buffer.byteLength < 10) return false;
+      const head = new Uint8Array(buffer.slice(0, 1024));
+      const headerStr = String.fromCharCode(...head);
+      return headerStr.includes('%PDF-');
+    }
+
+    async function downloadGdrivePdfArrayBuffer(fileId) {
+      const webAppUrl = getEffectiveGasWebAppUrl();
+      if (!webAppUrl) {
+        throw new Error('URL Web App Google Apps Script belum diatur.');
+      }
+
+      const downloadUrl = `${webAppUrl}?action=download&fileId=${encodeURIComponent(fileId)}`;
+      const res = await fetch(downloadUrl, { method: 'GET', redirect: 'follow' });
+      if (!res.ok) {
+        throw new Error(`HTTP Error ${res.status} saat mengunduh file dari Web App.`);
+      }
+
+      const data = await res.json();
+      if (data.status !== 'ok' || !data.base64) {
+        throw new Error(data.message || 'Gagal mengambil data PDF dari Google Drive.');
+      }
+
+      const buf = base64ToArrayBuffer(data.base64);
+      if (!isValidPdfBuffer(buf)) {
+        throw new Error('Data yang diterima bukan dokumen PDF yang valid.');
+      }
+      return buf;
+    }
+
+    async function importSelectedGdriveFiles() {
+      const selectedFiles = appState.gdriveFiles.filter(f => appState.gdriveSelectedIds.has(f.id));
+      if (selectedFiles.length === 0) return;
+
+      const progressBox = document.getElementById('gdriveImportProgressBox');
+      const progressText = document.getElementById('gdriveImportProgressText');
+      const progressPct = document.getElementById('gdriveImportProgressPct');
+      const progressBar = document.getElementById('gdriveImportProgressBar');
+      const importBtn = document.getElementById('btnImportSelectedGdrive');
+
+      progressBox?.classList.remove('hidden');
+      if (importBtn) importBtn.disabled = true;
+
+      let importedCount = 0;
+      let skippedCount = 0;
+
+      for (let i = 0; i < selectedFiles.length; i++) {
+        const gFile = selectedFiles[i];
+        const pct = Math.round(((i + 1) / selectedFiles.length) * 100);
+        if (progressText) progressText.textContent = `Mengunduh (${i + 1}/${selectedFiles.length}): ${gFile.name}`;
+        if (progressPct) progressPct.textContent = `${pct}%`;
+        if (progressBar) progressBar.style.width = `${pct}%`;
+
+        if (appState.files.some(existing => existing.driveFileId === gFile.id)) {
+          skippedCount++;
+          continue;
+        }
+
+        try {
+          const buf = await downloadGdrivePdfArrayBuffer(gFile.id);
+          await addPdfArrayBufferToState(gFile.name, buf, { driveFileId: gFile.id });
+          importedCount++;
+        } catch (err) {
+          console.error(`Gagal mengunduh ${gFile.name}:`, err);
+          showToast(`Gagal mengunduh "${gFile.name}": ${err.message}`, 'error');
+        }
+      }
+
+      progressBox?.classList.add('hidden');
+      if (importBtn) importBtn.disabled = false;
+
+      if (importedCount > 0) {
+        appState.previewFileIndex = Math.min(appState.previewFileIndex, appState.files.length - 1);
+        appState.previewPageNumber = 1;
+        appState.lastRenderedKey = '';
+        renderFileList();
+        renderGdriveFilesList();
+        updatePreview();
+        showToast(
+          `${importedCount} file rapor berhasil dimuat dari Google Drive${skippedCount > 0 ? ` (${skippedCount} dilewati karena sudah ada)` : ''}.`,
+          'success'
+        );
+      } else if (skippedCount > 0) {
+        showToast('Semua file yang dipilih sudah ada di daftar rapor.', 'info');
+      }
+    }
+
+    // ==================== WATERMARK LOGO SEKOLAH ====================
+    function handleWatermarkFileUpload(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        appState.watermarkDataUrl = e.target.result;
+        appState.watermarkCustomName = file.name;
+        appState.cachedWatermarkPngBytes = null;
+        appState.cachedWatermarkSource = '';
+
+        const thumb = document.getElementById('watermarkThumbImg');
+        const prevImg = document.getElementById('watermarkPreviewImg');
+        const srcText = document.getElementById('watermarkSourceText');
+        const resetBtn = document.getElementById('btnResetWatermarkLogo');
+
+        if (thumb) thumb.src = appState.watermarkDataUrl;
+        if (prevImg) prevImg.src = appState.watermarkDataUrl;
+        if (srcText) srcText.textContent = file.name;
+        resetBtn?.classList.remove('hidden');
+
+        updatePreview();
+        showToast(`Logo watermark "${file.name}" berhasil diterapkan.`, 'success');
       };
+      reader.readAsDataURL(file);
+    }
 
-      const renderRow = (leftText, centerText, rightText, vy) => {
-        let leftWidth = 0;
-        if (leftText) {
-          leftWidth = font.widthOfTextAtSize(leftText, size);
-          drawVisualText(leftText, marginXPt, vy);
-        }
+    function resetWatermarkLogo() {
+      appState.watermarkDataUrl = DEFAULT_WATERMARK_URL;
+      appState.watermarkCustomName = '';
+      appState.cachedWatermarkPngBytes = null;
+      appState.cachedWatermarkSource = '';
 
-        if (centerText) {
-          const centerWidth = font.widthOfTextAtSize(centerText, size);
-          let cx;
-          if (cfg.centerAlignmentMode === 'left_offset') {
-            const gap = leftText ? 28 : 0;
-            cx = marginXPt + leftWidth + gap;
-          } else {
-            cx = (visualWidth - centerWidth) / 2;
-          }
-          drawVisualText(centerText, cx, vy);
-        }
+      const thumb = document.getElementById('watermarkThumbImg');
+      const prevImg = document.getElementById('watermarkPreviewImg');
+      const srcText = document.getElementById('watermarkSourceText');
+      const resetBtn = document.getElementById('btnResetWatermarkLogo');
 
-        if (rightText) {
-          const rightWidth = font.widthOfTextAtSize(rightText, size);
-          const rx = Math.max(marginXPt, visualWidth - marginXPt - rightWidth);
-          drawVisualText(rightText, rx, vy);
-        }
-      };
+      if (thumb) thumb.src = DEFAULT_WATERMARK_URL;
+      if (prevImg) prevImg.src = DEFAULT_WATERMARK_URL;
+      if (srcText) srcText.textContent = 'Logo Resmi SMP Islam Plus Baitul Maal';
+      resetBtn?.classList.add('hidden');
 
-      const headerY = visualHeight - marginYPt - size * 0.75;
-      renderRow(hLeft, hCenter, hRight, headerY);
-
-      const footerY = marginYPt;
-      renderRow(fLeft, fCenter, fRight, footerY);
+      updatePreview();
+      showToast('Logo watermark dikembalikan ke logo default sekolah.', 'info');
     }
 
     /**
-     * Helper Terpadu: Membangun 1 Dokumen PDF Gabungan yang Sudah Diberi Header/Footer & Watermark
+     * Memuat gambar logo & menghapus latar belakang putih agar transparan di atas teks rapor
      */
-    async function buildStampedMergedPdfBytes(onProgress = () => {}) {
+    async function prepareWatermarkPngBytes() {
+      const src = appState.watermarkDataUrl || DEFAULT_WATERMARK_URL;
+      if (appState.cachedWatermarkPngBytes && appState.cachedWatermarkSource === src) {
+        return appState.cachedWatermarkPngBytes;
+      }
+
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => {
+          try {
+            const maxDim = 900;
+            const scale = Math.min(1, maxDim / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
+            const w = Math.max(1, Math.round((img.naturalWidth || 300) * scale));
+            const h = Math.max(1, Math.round((img.naturalHeight || 300) * scale));
+
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+
+            // Hapus pixel putih/mendekati putih agar latar belakang logo transparan
+            const imgData = ctx.getImageData(0, 0, w, h);
+            const data = imgData.data;
+            for (let i = 0; i < data.length; i += 4) {
+              const r = data[i];
+              const g = data[i + 1];
+              const b = data[i + 2];
+              if (r >= 242 && g >= 242 && b >= 242) {
+                data[i + 3] = 0;
+              }
+            }
+            ctx.putImageData(imgData, 0, 0);
+
+            canvas.toBlob(async blob => {
+              if (!blob) {
+                reject(new Error('Gagal mengonversi gambar watermark ke PNG.'));
+                return;
+              }
+              const buf = await blob.arrayBuffer();
+              appState.cachedWatermarkPngBytes = buf;
+              appState.cachedWatermarkSource = src;
+              resolve(buf);
+            }, 'image/png');
+          } catch (err) {
+            reject(err);
+          }
+        };
+        img.onerror = () => reject(new Error('Gagal memuat gambar logo watermark.'));
+        img.src = src;
+      });
+    }
+
+    // ==================== LIVE PREVIEW (CANVAS + OVERLAY) ====================
+    async function renderPdfPageToCanvas(pdfJsDoc, pageNum, canvasEl) {
+      if (!pdfJsDoc || !canvasEl) return;
+
+      if (appState.activeRenderTask) {
+        try {
+          appState.activeRenderTask.cancel();
+        } catch (_) {}
+        appState.activeRenderTask = null;
+      }
+
+      const page = await pdfJsDoc.getPage(pageNum);
+      const viewport = page.getViewport({ scale: 1.4 });
+      canvasEl.width = viewport.width;
+      canvasEl.height = viewport.height;
+
+      const ctx = canvasEl.getContext('2d');
+      const task = page.render({ canvasContext: ctx, viewport });
+      appState.activeRenderTask = task;
+
+      try {
+        await task.promise;
+      } catch (err) {
+        if (err && err.name !== 'RenderingCancelledException') {
+          throw err;
+        }
+      } finally {
+        if (appState.activeRenderTask === task) {
+          appState.activeRenderTask = null;
+        }
+      }
+    }
+
+    async function updatePreview() {
       const cfg = getCurrentConfig();
-      const totalFiles = appState.files.length;
-      const globalTotalPages = appState.files.reduce((sum, f) => sum + f.pageCount, 0);
-      let globalPageCounter = 0;
+
+      // Perbarui label angka slider
+      const densityValEl = document.getElementById('watermarkDensityVal');
+      const scaleValEl = document.getElementById('watermarkScaleVal');
+      const fontSizeValEl = document.getElementById('fontSizeVal');
+      const marginXValEl = document.getElementById('marginXVal');
+      const marginYValEl = document.getElementById('marginYVal');
+
+      if (densityValEl) densityValEl.textContent = `${cfg.watermarkDensity}%`;
+      if (scaleValEl) scaleValEl.textContent = `${cfg.watermarkScale}%`;
+      if (fontSizeValEl) fontSizeValEl.textContent = `${cfg.fontSize} pt`;
+      if (marginXValEl) marginXValEl.textContent = `${cfg.marginX} mm`;
+      if (marginYValEl) marginYValEl.textContent = `${cfg.marginY} mm`;
+
+      const wmBody = document.getElementById('watermarkSettingsBody');
+      if (wmBody) {
+        wmBody.classList.toggle('opacity-50', !cfg.watermarkEnabled);
+      }
+
+      // Konteks file & halaman aktif
+      const hasFiles = appState.files.length > 0;
+      const activeFile = hasFiles ? appState.files[appState.previewFileIndex] : null;
+      const totalPagesInFile = activeFile ? activeFile.pageCount : 3;
+      const currentPage = Math.max(1, Math.min(totalPagesInFile, appState.previewPageNumber));
+      appState.previewPageNumber = currentPage;
+
+      const sampleBaseName = activeFile
+        ? activeFile.baseName
+        : 'Aldova Ferhan Sunaryo VII A1 RAPOR AKADEMIK SMT GANJIL TP 25_26';
+
+      // Perbarui pratinjau pemecah nama file
+      const splitResult = splitFileNameParts(sampleBaseName, cfg.splitDelimiter, cfg.splitMode);
+      const splitStudentEl = document.getElementById('splitPreviewStudent');
+      const splitReportEl = document.getElementById('splitPreviewReport');
+      if (splitStudentEl) splitStudentEl.textContent = splitResult.namaSiswa || '(Kosong)';
+      if (splitReportEl) splitReportEl.textContent = splitResult.namaRapor || '(Tidak ditemukan kata kunci)';
+
+      // Hitung globalPage & globalTotal
+      let globalTotal = 0;
+      let globalPage = currentPage;
+      if (hasFiles) {
+        for (let i = 0; i < appState.files.length; i++) {
+          if (i < appState.previewFileIndex) {
+            globalPage += appState.files[i].pageCount;
+          }
+          globalTotal += appState.files[i].pageCount;
+        }
+      } else {
+        globalTotal = 3;
+      }
+
+      // Perbarui tombol & indikator halaman pratinjau
+      const pageInd = document.getElementById('previewPageIndicator');
+      const prevBtn = document.getElementById('prevPreviewPageBtn');
+      const nextBtn = document.getElementById('nextPreviewPageBtn');
+      if (pageInd) pageInd.textContent = `Hal ${currentPage} / ${totalPagesInFile}`;
+      if (prevBtn) prevBtn.disabled = currentPage <= 1;
+      if (nextBtn) nextBtn.disabled = currentPage >= totalPagesInFile;
+
+      // Render canvas PDF asli jika tersedia
+      const canvasEl = document.getElementById('pdfPreviewCanvas');
+      const mockEl = document.getElementById('mockRaporContent');
+      const sheetEl = document.getElementById('paperPreviewSheet');
+
+      if (activeFile && activeFile.pdfJsDoc && canvasEl) {
+        canvasEl.classList.remove('hidden');
+        mockEl?.classList.add('hidden');
+        const renderKey = `${activeFile.id}_${currentPage}`;
+        if (appState.lastRenderedKey !== renderKey) {
+          appState.lastRenderedKey = renderKey;
+          try {
+            const page = await activeFile.pdfJsDoc.getPage(currentPage);
+            const vp = page.getViewport({ scale: 1 });
+            if (sheetEl && vp.width && vp.height) {
+              sheetEl.style.aspectRatio = `${vp.width} / ${vp.height}`;
+            }
+            await renderPdfPageToCanvas(activeFile.pdfJsDoc, currentPage, canvasEl);
+          } catch (err) {
+            console.error('Gagal merender pratinjau halaman PDF:', err);
+          }
+        }
+      } else {
+        canvasEl?.classList.add('hidden');
+        mockEl?.classList.remove('hidden');
+        if (sheetEl) sheetEl.style.aspectRatio = '210 / 330';
+      }
+
+      // Perbarui posisi & opacity Watermark Preview
+      const wmImg = document.getElementById('watermarkPreviewImg');
+      if (wmImg) {
+        const showWm = cfg.watermarkEnabled && (cfg.watermarkIncludeFirstPage || currentPage > 1);
+        wmImg.style.display = showWm ? 'block' : 'none';
+        wmImg.style.width = `${cfg.watermarkScale}%`;
+        wmImg.style.opacity = String(cfg.watermarkDensity / 100);
+        // Konversi offset X & Y mm ke persentase kertas F4 (210 x 330 mm)
+        const offsetXPct = (cfg.watermarkX / 210) * 100;
+        const offsetYPct = (-cfg.watermarkY / 330) * 100;
+        wmImg.style.transform = `translate(calc(-50% + ${offsetXPct}%), calc(-50% + ${offsetYPct}%))`;
+      }
+
+      // Perbarui posisi, tipografi & isi teks Header / Footer Preview
+      const ctx = {
+        page: currentPage,
+        total: totalPagesInFile,
+        baseName: sampleBaseName,
+        globalPage,
+        globalTotal
+      };
+
+      const skipText = cfg.skipFirstPage && currentPage === 1;
+      const hLeftText = skipText ? '' : resolvePlaceholders(cfg.headerLeft, ctx, cfg);
+      const hCenterText = skipText ? '' : resolvePlaceholders(cfg.headerCenter, ctx, cfg);
+      const hRightText = skipText ? '' : resolvePlaceholders(cfg.headerRight, ctx, cfg);
+      const fLeftText = skipText ? '' : resolvePlaceholders(cfg.footerLeft, ctx, cfg);
+      const fCenterText = skipText ? '' : resolvePlaceholders(cfg.footerCenter, ctx, cfg);
+      const fRightText = skipText ? '' : resolvePlaceholders(cfg.footerRight, ctx, cfg);
+
+      const overlayHeader = document.getElementById('overlayHeader');
+      const overlayFooter = document.getElementById('overlayFooter');
+      const marginXPct = `${((cfg.marginX / 210) * 100).toFixed(2)}%`;
+      const marginYPct = `${((cfg.marginY / 330) * 100).toFixed(2)}%`;
+
+      const cssFontFamily =
+        cfg.fontFamily === 'TimesRoman'
+          ? "'Times New Roman', Times, serif"
+          : cfg.fontFamily === 'Courier'
+            ? "'Courier New', Courier, monospace"
+            : "'Inter', Helvetica, Arial, sans-serif";
+      const cssFontWeight = cfg.fontStyle.includes('bold') ? '700' : '400';
+      const cssFontStyle = cfg.fontStyle.includes('italic') ? 'italic' : 'normal';
+      const scaledFontSize = `${Math.max(5.5, cfg.fontSize * 0.64)}px`;
+
+      [overlayHeader, overlayFooter].forEach(bar => {
+        if (!bar) return;
+        bar.style.paddingLeft = marginXPct;
+        bar.style.paddingRight = marginXPct;
+        bar.style.fontFamily = cssFontFamily;
+        bar.style.fontWeight = cssFontWeight;
+        bar.style.fontStyle = cssFontStyle;
+        bar.style.fontSize = scaledFontSize;
+        bar.style.color = cfg.textColor;
+        bar.style.justifyContent =
+          cfg.centerAlignmentMode === 'left_offset' ? 'flex-start' : 'space-between';
+      });
+
+      if (overlayHeader) overlayHeader.style.top = marginYPct;
+      if (overlayFooter) overlayFooter.style.bottom = marginYPct;
+
+      const setBarTexts = (lId, cId, rId, lVal, cVal, rVal) => {
+        const lEl = document.getElementById(lId);
+        const cEl = document.getElementById(cId);
+        const rEl = document.getElementById(rId);
+        if (lEl) lEl.textContent = lVal;
+        if (cEl) {
+          cEl.textContent = cVal;
+          cEl.style.marginLeft = cfg.centerAlignmentMode === 'left_offset' && lVal ? '14px' : '0';
+        }
+        if (rEl) {
+          rEl.textContent = rVal;
+          rEl.style.marginLeft = cfg.centerAlignmentMode === 'left_offset' ? 'auto' : '0';
+        }
+      };
+
+      setBarTexts('prevHeaderLeft', 'prevHeaderCenter', 'prevHeaderRight', hLeftText, hCenterText, hRightText);
+      setBarTexts('prevFooterLeft', 'prevFooterCenter', 'prevFooterRight', fLeftText, fCenterText, fRightText);
+    }
+
+    // ==================== PEMROSESAN PDF-LIB (WATERMARK + HEADER/FOOTER + MERGE) ====================
+    function drawAlignedHeaderFooterRow(page, font, fontSize, color, marginXPt, yPt, leftTxt, centerTxt, rightTxt, centerMode) {
+      const { width } = page.getSize();
+      const sLeft = sanitizeWinAnsi(leftTxt);
+      const sCenter = sanitizeWinAnsi(centerTxt);
+      const sRight = sanitizeWinAnsi(rightTxt);
+
+      let leftEndX = marginXPt;
+      if (sLeft) {
+        page.drawText(sLeft, {
+          x: marginXPt,
+          y: yPt,
+          size: fontSize,
+          font,
+          color
+        });
+        leftEndX = marginXPt + font.widthOfTextAtSize(sLeft, fontSize);
+      }
+
+      if (sCenter) {
+        const centerWidth = font.widthOfTextAtSize(sCenter, fontSize);
+        let centerX = (width - centerWidth) / 2;
+        if (centerMode === 'left_offset') {
+          centerX = sLeft ? leftEndX + 24 : marginXPt;
+        }
+        page.drawText(sCenter, {
+          x: Math.max(marginXPt, centerX),
+          y: yPt,
+          size: fontSize,
+          font,
+          color
+        });
+      }
+
+      if (sRight) {
+        const rightWidth = font.widthOfTextAtSize(sRight, fontSize);
+        const rightX = Math.max(marginXPt, width - marginXPt - rightWidth);
+        page.drawText(sRight, {
+          x: rightX,
+          y: yPt,
+          size: fontSize,
+          font,
+          color
+        });
+      }
+    }
+
+    async function buildProcessedPdfDocuments(onProgress) {
+      if (appState.files.length === 0) {
+        throw new Error('Unggah minimal 1 file PDF rapor terlebih dahulu.');
+      }
+
+      const cfg = getCurrentConfig();
+      const { PDFDocument } = PDFLib;
+
+      const globalTotal = appState.files.reduce((sum, f) => sum + f.pageCount, 0);
+      let globalCounter = 0;
 
       let watermarkPngBytes = null;
       if (cfg.watermarkEnabled) {
-        onProgress(3, 'Menyiapkan logo watermark sekolah...');
-        watermarkPngBytes = await getPreparedWatermarkPngBytes();
+        try {
+          watermarkPngBytes = await prepareWatermarkPngBytes();
+        } catch (err) {
+          console.warn('Watermark dilewati karena gagal memuat logo:', err);
+          showToast('Logo watermark tidak dapat dimuat (cek koneksi/file logo), proses dilanjutkan tanpa watermark.', 'warning');
+        }
       }
 
-      const mergedPdf = await PDFLib.PDFDocument.create();
-      const font = await embedSelectedFont(mergedPdf, cfg.fontFamily, cfg.fontStyle);
-      const embeddedWatermark = watermarkPngBytes
-        ? await mergedPdf.embedPng(watermarkPngBytes)
-        : null;
+      const mergedPdf = await PDFDocument.create();
+      const mergedFont = await embedSelectedFont(mergedPdf, cfg.fontFamily, cfg.fontStyle);
+      const mergedWmImage = watermarkPngBytes ? await mergedPdf.embedPng(watermarkPngBytes) : null;
 
-      for (let fIdx = 0; fIdx < totalFiles; fIdx++) {
+      const individualPdfs = [];
+      const textColor = hexToPdfRgb(cfg.textColor);
+      const marginXPt = cfg.marginX * MM_TO_PT;
+      const marginYPt = cfg.marginY * MM_TO_PT;
+
+      for (let fIdx = 0; fIdx < appState.files.length; fIdx++) {
         const item = appState.files[fIdx];
-        const splitParts = splitFileNameParts(item.baseName, cfg.splitDelimiter, cfg.splitMode);
-        onProgress(
-          (fIdx / totalFiles) * 90,
-          `Memproses (${fIdx + 1}/${totalFiles}): ${item.fileName}`
-        );
+        const srcDoc = await PDFDocument.load(item.arrayBuffer.slice(0), { ignoreEncryption: true });
+        const singleDoc = await PDFDocument.create();
+        const singleFont = await embedSelectedFont(singleDoc, cfg.fontFamily, cfg.fontStyle);
+        const singleWmImage = watermarkPngBytes ? await singleDoc.embedPng(watermarkPngBytes) : null;
 
-        await new Promise(r => setTimeout(r, 8));
+        const pageIndices = srcDoc.getPageIndices();
+        const totalInFile = pageIndices.length;
 
-        const srcPdf = await PDFLib.PDFDocument.load(item.arrayBuffer, { ignoreEncryption: true });
-        const pageIndices = srcPdf.getPageIndices();
-        const copiedPages = await mergedPdf.copyPages(srcPdf, pageIndices);
+        const copiedForMerged = await mergedPdf.copyPages(srcDoc, pageIndices);
+        const copiedForSingle = await singleDoc.copyPages(srcDoc, pageIndices);
 
-        copiedPages.forEach((copiedPage, pIdx) => {
-          globalPageCounter++;
-          mergedPdf.addPage(copiedPage);
-          stampPageWatermark(copiedPage, embeddedWatermark, cfg, pIdx + 1);
-          stampPageHeaderFooter(copiedPage, font, cfg, {
-            page: pIdx + 1,
-            total: item.pageCount,
-            filename: item.baseName,
-            studentName: splitParts.studentName,
-            reportName: splitParts.reportName,
-            globalPage: globalPageCounter,
-            globalTotal: globalTotalPages
-          });
+        for (let pIdx = 0; pIdx < totalInFile; pIdx++) {
+          globalCounter++;
+          const pageNum = pIdx + 1;
+          const ctx = {
+            page: pageNum,
+            total: totalInFile,
+            baseName: item.baseName,
+            globalPage: globalCounter,
+            globalTotal
+          };
+
+          const mPage = copiedForMerged[pIdx];
+          const sPage = copiedForSingle[pIdx];
+
+          // 1. Gambar Watermark Logo Sekolah (jika aktif)
+          const shouldDrawWm =
+            cfg.watermarkEnabled &&
+            (cfg.watermarkIncludeFirstPage || pageNum > 1);
+
+          if (shouldDrawWm && mergedWmImage && singleWmImage) {
+            const { width, height } = mPage.getSize();
+            const baseRef = Math.min(width, height);
+            const targetW = baseRef * (cfg.watermarkScale / 100);
+            const aspect = mergedWmImage.height / Math.max(1, mergedWmImage.width);
+            const targetH = targetW * aspect;
+
+            const wmX = (width - targetW) / 2 + cfg.watermarkX * MM_TO_PT;
+            const wmY = (height - targetH) / 2 + cfg.watermarkY * MM_TO_PT;
+            const opacity = cfg.watermarkDensity / 100;
+
+            mPage.drawImage(mergedWmImage, { x: wmX, y: wmY, width: targetW, height: targetH, opacity });
+            sPage.drawImage(singleWmImage, { x: wmX, y: wmY, width: targetW, height: targetH, opacity });
+          }
+
+          // 2. Gambar Teks Header & Footer
+          const shouldDrawText = !(cfg.skipFirstPage && pageNum === 1);
+          if (shouldDrawText) {
+            const { height } = mPage.getSize();
+            const hLeft = resolvePlaceholders(cfg.headerLeft, ctx, cfg);
+            const hCenter = resolvePlaceholders(cfg.headerCenter, ctx, cfg);
+            const hRight = resolvePlaceholders(cfg.headerRight, ctx, cfg);
+
+            const fLeft = resolvePlaceholders(cfg.footerLeft, ctx, cfg);
+            const fCenter = resolvePlaceholders(cfg.footerCenter, ctx, cfg);
+            const fRight = resolvePlaceholders(cfg.footerRight, ctx, cfg);
+
+            const headerY = Math.max(10, height - marginYPt - cfg.fontSize * 0.75);
+            const footerY = Math.max(6, marginYPt);
+
+            if (hLeft || hCenter || hRight) {
+              drawAlignedHeaderFooterRow(mPage, mergedFont, cfg.fontSize, textColor, marginXPt, headerY, hLeft, hCenter, hRight, cfg.centerAlignmentMode);
+              drawAlignedHeaderFooterRow(sPage, singleFont, cfg.fontSize, textColor, marginXPt, headerY, hLeft, hCenter, hRight, cfg.centerAlignmentMode);
+            }
+
+            if (fLeft || fCenter || fRight) {
+              drawAlignedHeaderFooterRow(mPage, mergedFont, cfg.fontSize, textColor, marginXPt, footerY, fLeft, fCenter, fRight, cfg.centerAlignmentMode);
+              drawAlignedHeaderFooterRow(sPage, singleFont, cfg.fontSize, textColor, marginXPt, footerY, fLeft, fCenter, fRight, cfg.centerAlignmentMode);
+            }
+          }
+
+          mergedPdf.addPage(mPage);
+          singleDoc.addPage(sPage);
+
+          if (typeof onProgress === 'function') {
+            const pct = Math.round((globalCounter / globalTotal) * 100);
+            onProgress(pct, `Memproses halaman ${globalCounter} dari ${globalTotal}...`);
+          }
+        }
+
+        const singleBytes = await singleDoc.save();
+        individualPdfs.push({
+          fileName: item.fileName,
+          bytes: singleBytes
         });
       }
 
-      onProgress(95, 'Menyusun dokumen PDF akhir...');
       const mergedBytes = await mergedPdf.save();
-      return { mergedBytes, totalFiles, globalTotalPages };
+      return { mergedBytes, individualPdfs, totalPages: globalTotal };
     }
 
-    /**
-     * Proses Utama: Stamping Header/Footer & Penggabungan (atau ZIP Terpisah)
-     */
-    async function processAndDownload(mergeIntoSinglePdf = true) {
-      if (appState.isProcessing) return;
+    function triggerBlobDownload(blob, fileName) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+    }
 
+    async function processAndDownload(mergeIntoOne = true) {
+      if (appState.isProcessing) return;
       if (appState.files.length === 0) {
-        showToast('Silakan unggah minimal 1 file PDF rapor terlebih dahulu.', 'warning');
+        showToast('Silakan unggah atau ambil file PDF rapor terlebih dahulu.', 'warning');
         return;
       }
 
       appState.isProcessing = true;
-      const btnMerge = document.getElementById('btnMergeAndDownload');
-      const btnZip = document.getElementById('btnDownloadZip');
-      const btnPrint = document.getElementById('btnOpenPrintView');
-      const progressContainer = document.getElementById('progressContainer');
-      const progressBar = document.getElementById('progressBar');
-      const progressPercent = document.getElementById('progressPercent');
+      const progressBox = document.getElementById('progressContainer');
       const progressLabel = document.getElementById('progressLabel');
+      const progressPercent = document.getElementById('progressPercent');
+      const progressBar = document.getElementById('progressBar');
 
-      btnMerge.disabled = true;
-      btnZip.disabled = true;
-      btnPrint.disabled = true;
-      btnMerge.classList.add('opacity-70');
-      progressContainer.classList.remove('hidden');
-
-      const updateProgress = (pct, label) => {
-        progressBar.style.width = `${pct}%`;
-        progressPercent.textContent = `${Math.round(pct)}%`;
-        progressLabel.textContent = label;
-      };
+      progressBox?.classList.remove('hidden');
 
       try {
-        if (mergeIntoSinglePdf) {
-          const { mergedBytes, totalFiles, globalTotalPages } = await buildStampedMergedPdfBytes(updateProgress);
-          await new Promise(r => setTimeout(r, 15));
+        const result = await buildProcessedPdfDocuments((pct, label) => {
+          if (progressLabel) progressLabel.textContent = label;
+          if (progressPercent) progressPercent.textContent = `${pct}%`;
+          if (progressBar) progressBar.style.width = `${pct}%`;
+        });
 
-          let outName = document.getElementById('outputFileName').value.trim();
+        appState.printState.processedPdfBytes = result.mergedBytes;
+
+        if (mergeIntoOne) {
+          let outName = (document.getElementById('outputFileName')?.value || '').trim();
           if (!outName) outName = 'Rapor_Gabungan_SMP_Islam_Plus_Baitul_Maal.pdf';
           if (!outName.toLowerCase().endsWith('.pdf')) outName += '.pdf';
 
-          triggerBrowserDownload(mergedBytes, outName, 'application/pdf');
-          updateProgress(100, 'Selesai!');
-          showToast(`Berhasil menggabungkan ${totalFiles} file (${globalTotalPages} halaman) menjadi 1 PDF!`, 'success');
+          const blob = new Blob([result.mergedBytes], { type: 'application/pdf' });
+          triggerBlobDownload(blob, outName);
+          showToast(`Berhasil menggabungkan ${result.totalPages} halaman menjadi "${outName}".`, 'success');
         } else {
           if (!window.JSZip) {
-            throw new Error('Pustaka JSZip gagal dimuat. Periksa koneksi internet Anda.');
+            throw new Error('Library JSZip belum termuat.');
           }
-
-          const cfg = getCurrentConfig();
-          const totalFiles = appState.files.length;
-          const globalTotalPages = appState.files.reduce((sum, f) => sum + f.pageCount, 0);
-          let globalPageCounter = 0;
-
-          let watermarkPngBytes = null;
-          if (cfg.watermarkEnabled) {
-            updateProgress(3, 'Menyiapkan logo watermark sekolah...');
-            watermarkPngBytes = await getPreparedWatermarkPngBytes();
-          }
-
           const zip = new JSZip();
-
-          for (let fIdx = 0; fIdx < totalFiles; fIdx++) {
-            const item = appState.files[fIdx];
-            const splitParts = splitFileNameParts(item.baseName, cfg.splitDelimiter, cfg.splitMode);
-            updateProgress(
-              (fIdx / totalFiles) * 90,
-              `Memproses (${fIdx + 1}/${totalFiles}): ${item.fileName}`
-            );
-            await new Promise(r => setTimeout(r, 8));
-
-            const singlePdf = await PDFLib.PDFDocument.load(item.arrayBuffer, { ignoreEncryption: true });
-            const font = await embedSelectedFont(singlePdf, cfg.fontFamily, cfg.fontStyle);
-            const embeddedWatermark = watermarkPngBytes
-              ? await singlePdf.embedPng(watermarkPngBytes)
-              : null;
-            const pages = singlePdf.getPages();
-
-            pages.forEach((page, pIdx) => {
-              globalPageCounter++;
-              stampPageWatermark(page, embeddedWatermark, cfg, pIdx + 1);
-              stampPageHeaderFooter(page, font, cfg, {
-                page: pIdx + 1,
-                total: item.pageCount,
-                filename: item.baseName,
-                studentName: splitParts.studentName,
-                reportName: splitParts.reportName,
-                globalPage: globalPageCounter,
-                globalTotal: globalTotalPages
-              });
-            });
-
-            const singleBytes = await singlePdf.save();
-            zip.file(item.fileName, singleBytes);
+          for (const item of result.individualPdfs) {
+            zip.file(item.fileName, item.bytes);
           }
-
-          updateProgress(95, 'Mengemas file ZIP...');
           const zipBlob = await zip.generateAsync({ type: 'blob' });
-          triggerBrowserDownload(zipBlob, 'Rapor_Siswa_Bernomor_SMP_Baitul_Maal.zip', 'application/zip');
-          updateProgress(100, 'Selesai!');
-          showToast(`Berhasil mengunduh ${totalFiles} file PDF dalam arsip ZIP!`, 'success');
+          triggerBlobDownload(zipBlob, 'Rapor_Siswa_Terpisah_Baitul_Maal.zip');
+          showToast(`Berhasil mengunduh ${result.individualPdfs.length} file PDF dalam arsip ZIP.`, 'success');
         }
       } catch (err) {
-        console.error('Terjadi kesalahan pemrosesan:', err);
-        showToast(`Terjadi kesalahan: ${err.message || 'Gagal memproses PDF'}`, 'error');
+        console.error('Gagal memproses PDF:', err);
+        showToast(err.message || 'Terjadi kesalahan saat memproses file PDF.', 'error');
       } finally {
         appState.isProcessing = false;
-        btnMerge.disabled = false;
-        btnZip.disabled = false;
-        btnPrint.disabled = false;
-        btnMerge.classList.remove('opacity-70');
-        setTimeout(() => {
-          progressContainer.classList.add('hidden');
-          progressBar.style.width = '0%';
-        }, 2000);
+        setTimeout(() => progressBox?.classList.add('hidden'), 1200);
       }
     }
 
-    /**
-     * =========================================================================
-     * HALAMAN PRINT / CETAK RAPOR & KOTAK DIALOG PRINTER PROPERTIES
-     * (Otomatis tersetting F4 210 x 330 mm, Portrait, Kualitas High)
-     * =========================================================================
-     */
+    // ==================== HALAMAN PRINT & PRINTER PROPERTIES (F4, PORTRAIT, HIGH) ====================
+    function applyDynamicPagePrintRule() {
+      const styleEl = document.getElementById('dynamicPagePrintStyle');
+      if (!styleEl) return;
 
-    async function openPrintWorkspace() {
-      if (appState.isProcessing) return;
+      const ps = appState.printState;
+      const sizeMap = {
+        F4: '210mm 330mm',
+        A4: '210mm 297mm',
+        Letter: '8.5in 11in',
+        Legal: '8.5in 14in'
+      };
+      const chosenSize = sizeMap[ps.documentSize] || '210mm 330mm';
+      const chosenOrient = ps.orientation === 'landscape' ? 'landscape' : 'portrait';
 
-      if (appState.files.length === 0) {
-        showToast('Silakan unggah minimal 1 file PDF rapor terlebih dahulu sebelum mencetak.', 'warning');
-        return;
-      }
+      styleEl.textContent = `
+        @media print {
+          @page {
+            size: ${chosenSize} ${chosenOrient};
+            margin: 0;
+          }
+        }
+      `;
+    }
 
-      appState.isProcessing = true;
-      const btnPrint = document.getElementById('btnOpenPrintView');
-      const progressContainer = document.getElementById('progressContainer');
-      const progressBar = document.getElementById('progressBar');
-      const progressPercent = document.getElementById('progressPercent');
-      const progressLabel = document.getElementById('progressLabel');
-
-      btnPrint.disabled = true;
-      progressContainer.classList.remove('hidden');
-
-      const updateProgress = (pct, label) => {
-        progressBar.style.width = `${pct}%`;
-        progressPercent.textContent = `${Math.round(pct)}%`;
-        progressLabel.textContent = label;
+    function updatePrintMetadataUI() {
+      const ps = appState.printState;
+      const docDimMap = {
+        F4: '8.3 x 13.0 in',
+        A4: '8.3 x 11.7 in',
+        Letter: '8.5 x 11.0 in',
+        Legal: '8.5 x 14.0 in'
+      };
+      const paperLabelMap = {
+        F4: '8.3 x 13.0 in (F4 210 x 330 mm)',
+        A4: '8.3 x 11.7 in (A4 210 x 297 mm)',
+        Letter: '8.5 x 11.0 in (Letter)',
+        Legal: '8.5 x 14.0 in (Legal)'
       };
 
-      try {
-        const { mergedBytes, globalTotalPages } = await buildStampedMergedPdfBytes(updateProgress);
-        updateProgress(98, 'Menyiapkan halaman pratinjau cetak...');
-
-        const pdfJsDoc = await pdfjsLib.getDocument({ data: mergedBytes.slice(0) }).promise;
-        appState.printDocBytes = mergedBytes;
-        appState.printPdfJsDoc = pdfJsDoc;
-        appState.printTotalPages = pdfJsDoc.numPages || globalTotalPages;
-        appState.printCurrentPage = 1;
-
-        document.getElementById('printHeaderDocSummary').textContent =
-          `${appState.printTotalPages} Halaman Siap Cetak`;
-
-        syncPrintWorkspaceUI();
-        document.getElementById('printWorkspaceModal').classList.remove('hidden');
-        document.body.classList.add('overflow-hidden');
-
-        await renderPrintPreviewPage();
-      } catch (err) {
-        console.error('Gagal membuka halaman print:', err);
-        showToast(`Gagal menyiapkan pratinjau cetak: ${err.message}`, 'error');
-      } finally {
-        appState.isProcessing = false;
-        btnPrint.disabled = false;
-        setTimeout(() => {
-          progressContainer.classList.add('hidden');
-          progressBar.style.width = '0%';
-        }, 800);
-      }
-    }
-
-    function closePrintWorkspace() {
-      document.getElementById('printWorkspaceModal').classList.add('hidden');
-      document.body.classList.remove('overflow-hidden');
-    }
-
-    function openProcessedPdfInNewTab() {
-      if (!appState.printDocBytes) return;
-      const blob = new Blob([appState.printDocBytes], { type: 'application/pdf' });
-      const url = URL.createObjectURL(blob);
-      window.open(url, '_blank', 'noopener,noreferrer');
-    }
-
-    function handleBeforePrintTool(toolKey) {
-      if (toolKey === 'read_mode') {
-        appState.printReadExpanded = !appState.printReadExpanded;
-        const canvas = document.getElementById('printPreviewCanvas');
-        canvas.style.maxHeight = appState.printReadExpanded ? '78vh' : '64vh';
-        showToast(
-          appState.printReadExpanded
-            ? 'Mode Baca diperbesar untuk memeriksa detail nilai rapor.'
-            : 'Ukuran pratinjau dikembalikan ke normal.',
-          'info'
-        );
-        return;
-      }
-
-      const labels = {
-        fill_form: 'Seluruh data siswa dan nomor halaman footer sudah otomatis terisi pada rapor.',
-        add_signature: 'Tanda tangan kepala sekolah & wali kelas mengikuti dokumen PDF asli.',
-        review_markup: 'Periksa kesesuaian footer dan posisi watermark pada pratinjau di sebelah kanan.'
-      };
-      showToast(labels[toolKey] || 'Fitur siap digunakan.', 'info');
-    }
-
-    function onPrinterSelectionChange(printerName) {
-      appState.printerSettings.printerName = printerName;
-      document.getElementById('printPrinterStatus').textContent = 'Ready.';
-    }
-
-    function syncCopiesFromPrintPage(val) {
-      const copies = Math.max(1, Math.min(99, parseInt(val, 10) || 1));
-      appState.printerSettings.copies = copies;
-      document.getElementById('printCopiesInput').value = copies;
-      document.getElementById('propCopiesInput').value = copies;
-    }
-
-    function onPrintRangeModeChange(mode) {
-      appState.printerSettings.rangeMode = mode;
-      const sub = document.getElementById('printRangeSubtext');
-      const input = document.getElementById('printCustomPagesInput');
-      if (mode === 'all') {
-        appState.printerSettings.customRangeText = '';
-        sub.textContent = 'The whole thing';
-        input.value = '';
-      } else if (mode === 'current') {
-        appState.printerSettings.customRangeText = String(appState.printCurrentPage);
-        sub.textContent = `Page ${appState.printCurrentPage} only`;
-        input.value = String(appState.printCurrentPage);
-      } else {
-        sub.textContent = 'Custom page range';
-        input.focus();
-      }
-    }
-
-    function onCustomPagesInputChange(val) {
-      const trimmed = val.trim();
-      appState.printerSettings.customRangeText = trimmed;
-      const select = document.getElementById('printRangeModeSelect');
-      const sub = document.getElementById('printRangeSubtext');
-      if (trimmed) {
-        appState.printerSettings.rangeMode = 'custom';
-        select.value = 'custom';
-        sub.textContent = `Pages: ${trimmed}`;
-      } else {
-        appState.printerSettings.rangeMode = 'all';
-        select.value = 'all';
-        sub.textContent = 'The whole thing';
-      }
-    }
-
-    function togglePrintCollate() {
-      appState.printerSettings.collate = !appState.printerSettings.collate;
-      syncPrintWorkspaceUI();
-    }
-
-    function onPrintScalingChange(val) {
-      appState.printerSettings.pageScaling = val;
-      const sub = document.getElementById('printScalingSubtext');
+      const docEl = document.getElementById('printMetaDocumentSize');
+      const paperEl = document.getElementById('printMetaPaperSize');
       const zoomEl = document.getElementById('printMetaZoom');
-      if (val === 'actual') {
-        sub.textContent = 'Actual size (100%)';
-        zoomEl.textContent = '100%';
-      } else if (val === 'fit') {
-        sub.textContent = 'Fit to printable area';
-        zoomEl.textContent = '96%';
-      } else {
-        sub.textContent = 'Shrink to fit printable area';
-        zoomEl.textContent = '91%';
+      const badgeEl = document.getElementById('printPresetActiveBadge');
+      const summaryEl = document.getElementById('printHeaderDocSummary');
+
+      if (docEl) docEl.textContent = docDimMap[ps.documentSize] || '8.3 x 13.0 in';
+      if (paperEl) paperEl.textContent = paperLabelMap[ps.documentSize] || '8.3 x 13.0 in (F4 210 x 330 mm)';
+      if (zoomEl) zoomEl.textContent = ps.scaling === 'actual' ? '100%' : '91%';
+      if (badgeEl) {
+        const orientTxt = ps.orientation === 'portrait' ? 'Portrait' : 'Landscape';
+        badgeEl.textContent = `${ps.documentSize} • ${orientTxt} • ${ps.quality} Quality`;
       }
-    }
-
-    function syncPrintWorkspaceUI() {
-      const s = appState.printerSettings;
-      document.getElementById('printPrinterSelect').value = s.printerName;
-      document.getElementById('printCopiesInput').value = s.copies;
-      document.getElementById('printRangeModeSelect').value = s.rangeMode;
-      document.getElementById('printPageScalingSelect').value = s.pageScaling;
-
-      document.getElementById('printCollateTitle').textContent = s.collate ? 'Collated' : 'Uncollated';
-      document.getElementById('printCollateSub').innerHTML = s.collate
-        ? '1,2,3 &nbsp; 1,2,3 &nbsp; 1,2,3'
-        : '1,1,1 &nbsp; 2,2,2 &nbsp; 3,3,3';
-
-      const paperInfo = PAPER_DIMENSIONS_INCHES[s.documentSize] || PAPER_DIMENSIONS_INCHES.F4;
-      const paperLabel = s.orientation === 'landscape'
-        ? `${paperInfo.hIn.toFixed(1)} x ${paperInfo.wIn.toFixed(1)} in (${s.documentSize})`
-        : paperInfo.label;
-      document.getElementById('printMetaPaperSize').textContent = paperLabel;
-
-      const badge = document.getElementById('printPresetActiveBadge');
-      if (badge) {
-        const orientLabel = s.orientation === 'portrait' ? 'Portrait' : 'Landscape';
-        const sizeLabel = s.documentSize === 'F4' ? 'F4 (210 x 330 mm)' : s.documentSize;
-        badge.textContent = `${sizeLabel} • ${orientLabel} • ${s.quality} Quality`;
-      }
-
-      const canvas = document.getElementById('printPreviewCanvas');
-      canvas.style.filter = s.colorMode === 'grayscale' ? 'grayscale(100%)' : 'none';
-    }
-
-    function changePrintPreviewPage(delta) {
-      const next = appState.printCurrentPage + delta;
-      if (next >= 1 && next <= appState.printTotalPages) {
-        appState.printCurrentPage = next;
-        if (appState.printerSettings.rangeMode === 'current') {
-          appState.printerSettings.customRangeText = String(next);
-          document.getElementById('printRangeSubtext').textContent = `Page ${next} only`;
-          document.getElementById('printCustomPagesInput').value = String(next);
-        }
-        renderPrintPreviewPage();
+      if (summaryEl) {
+        summaryEl.textContent = `${ps.totalPages} Halaman Siap Cetak`;
       }
     }
 
     async function renderPrintPreviewPage() {
-      if (!appState.printPdfJsDoc) return;
+      const ps = appState.printState;
+      const canvas = document.getElementById('printPreviewCanvas');
+      const indText = document.getElementById('printPageIndicatorText');
+      const prevBtn = document.getElementById('printPrevPageBtn');
+      const nextBtn = document.getElementById('printNextPageBtn');
 
-      const pageNum = appState.printCurrentPage;
-      const total = appState.printTotalPages;
-      document.getElementById('printPageIndicatorText').textContent = `Halaman ${pageNum} dari ${total}`;
-      document.getElementById('printPrevPageBtn').disabled = pageNum <= 1;
-      document.getElementById('printNextPageBtn').disabled = pageNum >= total;
+      if (!ps.processedPdfJsDoc || !canvas) return;
 
-      const renderSeq = ++appState.printRenderSeq;
-      if (appState.printActiveRenderTask) {
-        try {
-          appState.printActiveRenderTask.cancel();
-        } catch (_) {}
+      const pageNum = Math.max(1, Math.min(ps.totalPages, ps.currentPage));
+      ps.currentPage = pageNum;
+
+      if (indText) indText.textContent = `Halaman ${pageNum} dari ${ps.totalPages}`;
+      if (prevBtn) prevBtn.disabled = pageNum <= 1;
+      if (nextBtn) nextBtn.disabled = pageNum >= ps.totalPages;
+
+      canvas.style.filter = ps.colorMode === 'grayscale' ? 'grayscale(100%)' : 'none';
+
+      const page = await ps.processedPdfJsDoc.getPage(pageNum);
+      const viewport = page.getViewport({ scale: 1.5 });
+      canvas.width = viewport.width;
+      canvas.height = viewport.height;
+      const ctx = canvas.getContext('2d');
+      await page.render({ canvasContext: ctx, viewport }).promise;
+    }
+
+    async function openPrintWorkspace() {
+      if (appState.files.length === 0) {
+        showToast('Unggah atau ambil file PDF rapor terlebih dahulu sebelum mencetak.', 'warning');
+        return;
       }
-      if (appState.printActiveRenderPromise) {
-        try {
-          await appState.printActiveRenderPromise;
-        } catch (_) {}
+
+      const btn = document.getElementById('btnOpenPrintView');
+      const originalHtml = btn ? btn.innerHTML : '';
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = `<span class="animate-pulse">Menyiapkan Halaman Cetak...</span>`;
       }
-      if (renderSeq !== appState.printRenderSeq) return;
 
       try {
-        const pdfPage = await appState.printPdfJsDoc.getPage(pageNum);
-        if (renderSeq !== appState.printRenderSeq) return;
+        const result = await buildProcessedPdfDocuments();
+        const ps = appState.printState;
+        ps.processedPdfBytes = result.mergedBytes;
+        ps.totalPages = result.totalPages;
+        ps.currentPage = 1;
 
-        const baseVp = pdfPage.getViewport({ scale: 1 });
-        const docWIn = (baseVp.width / 72).toFixed(1);
-        const docHIn = (baseVp.height / 72).toFixed(1);
-        document.getElementById('printMetaDocumentSize').textContent = `${docWIn} x ${docHIn} in`;
-
-        const scale = 1.65;
-        const viewport = pdfPage.getViewport({ scale });
-        const canvas = document.getElementById('printPreviewCanvas');
-        canvas.width = viewport.width;
-        canvas.height = viewport.height;
-        const ctx = canvas.getContext('2d');
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-        const task = pdfPage.render({ canvasContext: ctx, viewport });
-        appState.printActiveRenderTask = task;
-        appState.printActiveRenderPromise = task.promise;
-        await task.promise;
-      } catch (err) {
-        if (err && err.name !== 'RenderingCancelledException') {
-          console.error('Gagal merender pratinjau halaman cetak:', err);
+        if (window.pdfjsLib) {
+          ps.processedPdfJsDoc = await pdfjsLib.getDocument({ data: result.mergedBytes.slice(0) }).promise;
         }
+
+        // Kunci default otomatis F4 (210 x 330 mm), Portrait, Kualitas High
+        applyDynamicPagePrintRule();
+        updatePrintMetadataUI();
+        document.getElementById('printWorkspaceModal')?.classList.remove('hidden');
+        await renderPrintPreviewPage();
+      } catch (err) {
+        console.error('Gagal menyiapkan halaman cetak:', err);
+        showToast(err.message || 'Gagal menyiapkan dokumen cetak.', 'error');
       } finally {
-        if (renderSeq === appState.printRenderSeq) {
-          appState.printActiveRenderTask = null;
-          appState.printActiveRenderPromise = null;
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = originalHtml;
         }
       }
     }
 
-    /**
-     * Kontrol Kotak Dialog Printer Properties
-     */
-    function openPrinterPropertiesModal() {
-      const s = appState.printerSettings;
-      document.getElementById('propsDialogTitle').textContent = `${s.printerName} Properties`;
-      document.getElementById('propDocumentSize').value = s.documentSize;
-      document.getElementById('propPaperType').value = s.paperType;
-      document.getElementById('propQuality').value = s.quality;
-      document.getElementById('propTwoSided').value = s.twoSided;
-      document.getElementById('propMultiPage').value = s.multiPage;
-      document.getElementById('propCopiesInput').value = s.copies;
-      document.getElementById('propCollate').checked = s.collate;
-      document.getElementById('propReverseOrder').checked = s.reverseOrder;
-      document.getElementById('propQuietMode').value = s.quietMode;
+    function closePrintWorkspace() {
+      document.getElementById('printWorkspaceModal')?.classList.add('hidden');
+    }
 
-      const orientRadios = document.querySelectorAll('input[name="propOrientation"]');
-      orientRadios.forEach(r => { r.checked = r.value === s.orientation; });
+    function changePrintPreviewPage(delta) {
+      const ps = appState.printState;
+      const next = Math.max(1, Math.min(ps.totalPages, ps.currentPage + delta));
+      if (next === ps.currentPage) return;
+      ps.currentPage = next;
+      renderPrintPreviewPage();
+    }
 
-      const colorRadios = document.querySelectorAll('input[name="propColorMode"]');
-      colorRadios.forEach(r => { r.checked = r.value === s.colorMode; });
+    function openProcessedPdfInNewTab() {
+      const bytes = appState.printState.processedPdfBytes;
+      if (!bytes) return;
+      const blob = new Blob([bytes], { type: 'application/pdf' });
+      const url = URL.createObjectURL(blob);
+      window.open(url, '_blank', 'noopener');
+    }
 
-      highlightDriverPresetRow(s.preset);
+    function handleBeforePrintTool(tool) {
+      const messages = {
+        fill_form: 'Seluruh isian rapor siswa sudah terkunci rapi dan siap dicetak.',
+        add_signature: 'Area tanda tangan wali kelas & kepala sekolah tetap terjaga sesuai tata letak asli.',
+        review_markup: 'Nomor halaman footer & watermark logo sekolah telah terpasang di setiap lembar.',
+        read_mode: 'Gunakan tombol panah di atas kertas pratinjau untuk memeriksa setiap halaman rapor.'
+      };
+      showToast(messages[tool] || 'Siap dicetak.', 'info');
+    }
+
+    function onPrinterSelectionChange(printerName) {
+      appState.printState.printerName = printerName;
+      const titleEl = document.getElementById('propsDialogTitle');
+      const statusEl = document.getElementById('printPrinterStatus');
+      if (titleEl) titleEl.textContent = `${printerName} Properties`;
+      if (statusEl) statusEl.textContent = 'Ready.';
+    }
+
+    function syncCopiesFromPrintPage(val) {
+      const copies = Math.max(1, Math.min(99, Number(val) || 1));
+      appState.printState.copies = copies;
+      const mainInput = document.getElementById('printCopiesInput');
+      const propInput = document.getElementById('propCopiesInput');
+      if (mainInput) mainInput.value = String(copies);
+      if (propInput) propInput.value = String(copies);
+    }
+
+    function onPrintRangeModeChange(mode) {
+      appState.printState.rangeMode = mode;
+      const subEl = document.getElementById('printRangeSubtext');
+      const customInput = document.getElementById('printCustomPagesInput');
+      if (mode === 'all') {
+        if (subEl) subEl.textContent = 'The whole thing';
+        if (customInput) customInput.value = '';
+      } else if (mode === 'current') {
+        if (subEl) subEl.textContent = `Current page (${appState.printState.currentPage})`;
+        if (customInput) customInput.value = String(appState.printState.currentPage);
+      } else {
+        if (subEl) subEl.textContent = 'Custom page range';
+        customInput?.focus();
+      }
+    }
+
+    function onCustomPagesInputChange(val) {
+      const trimmed = String(val || '').trim();
+      appState.printState.customPages = trimmed;
+      const select = document.getElementById('printRangeModeSelect');
+      const subEl = document.getElementById('printRangeSubtext');
+      if (trimmed) {
+        appState.printState.rangeMode = 'custom';
+        if (select) select.value = 'custom';
+        if (subEl) subEl.textContent = `Pages: ${trimmed}`;
+      } else {
+        appState.printState.rangeMode = 'all';
+        if (select) select.value = 'all';
+        if (subEl) subEl.textContent = 'The whole thing';
+      }
+    }
+
+    function togglePrintCollate() {
+      const ps = appState.printState;
+      ps.collate = !ps.collate;
+      const titleEl = document.getElementById('printCollateTitle');
+      const subEl = document.getElementById('printCollateSub');
+      const propCollate = document.getElementById('propCollate');
+      if (titleEl) titleEl.textContent = ps.collate ? 'Collated' : 'Uncollated';
+      if (subEl) subEl.textContent = ps.collate ? '1,2,3   1,2,3   1,2,3' : '1,1,1   2,2,2   3,3,3';
+      if (propCollate) propCollate.checked = ps.collate;
       updateDriverVisualPreview();
+    }
+
+    function onPrintScalingChange(val) {
+      appState.printState.scaling = val;
+      const subEl = document.getElementById('printScalingSubtext');
+      if (subEl) {
+        if (val === 'actual') subEl.textContent = 'Actual Size (100%)';
+        else if (val === 'fit') subEl.textContent = 'Fit to printable paper';
+        else subEl.textContent = 'Shrink to fit printable area';
+      }
+      updatePrintMetadataUI();
+    }
+
+    // ==================== KOTAK DIALOG PRINTER PROPERTIES ====================
+    function openPrinterPropertiesModal() {
+      const ps = appState.printState;
+      const titleEl = document.getElementById('propsDialogTitle');
+      if (titleEl) titleEl.textContent = `${ps.printerName} Properties`;
+
+      document.getElementById('propDocumentSize').value = ps.documentSize;
+      document.getElementById('propPaperType').value = ps.paperType;
+      document.getElementById('propQuality').value = ps.quality;
+      document.getElementById('propTwoSided').value = ps.twoSided;
+      document.getElementById('propMultiPage').value = ps.multiPage;
+      document.getElementById('propCopiesInput').value = String(ps.copies);
+      document.getElementById('propCollate').checked = ps.collate;
+      document.getElementById('propReverseOrder').checked = ps.reverseOrder;
+      document.getElementById('propQuietMode').value = ps.quietMode;
+
+      document.querySelectorAll('input[name="propOrientation"]').forEach(r => {
+        r.checked = r.value === ps.orientation;
+      });
+      document.querySelectorAll('input[name="propColorMode"]').forEach(r => {
+        r.checked = r.value === ps.colorMode;
+      });
+
       switchPrinterPropsTab('main');
-      document.getElementById('printerPropertiesModal').classList.remove('hidden');
+      updateDriverVisualPreview();
+      document.getElementById('printerPropertiesModal')?.classList.remove('hidden');
     }
 
-    function closePrinterPropertiesModal() {
-      document.getElementById('printerPropertiesModal').classList.add('hidden');
+    function closePrinterPropertiesModal(applied = false) {
+      document.getElementById('printerPropertiesModal')?.classList.add('hidden');
+      if (applied) {
+        showToast('Pengaturan Printer Properties berhasil diterapkan.', 'success');
+      }
     }
 
-    function switchPrinterPropsTab(tabKey) {
-      const tabs = ['main', 'more', 'maint'];
-      tabs.forEach(key => {
-        const btn = document.getElementById(`propTabBtn${key.charAt(0).toUpperCase() + key.slice(1)}`);
-        const content = document.getElementById(`propTabContent${key.charAt(0).toUpperCase() + key.slice(1)}`);
-        const isActive = key === tabKey;
-        if (btn) {
-          btn.className = isActive
+    function switchPrinterPropsTab(tab) {
+      const tabs = [
+        { id: 'main', btn: 'propTabBtnMain', content: 'propTabContentMain' },
+        { id: 'more', btn: 'propTabBtnMore', content: 'propTabContentMore' },
+        { id: 'maint', btn: 'propTabBtnMaint', content: 'propTabContentMaint' }
+      ];
+
+      for (const t of tabs) {
+        const isCurrent = t.id === tab;
+        const btnEl = document.getElementById(t.btn);
+        const contentEl = document.getElementById(t.content);
+        if (btnEl) {
+          btnEl.className = isCurrent
             ? 'px-3 py-1 bg-white border-t border-l border-r border-slate-300 -mb-px font-medium text-slate-900 cursor-pointer'
             : 'px-3 py-1 bg-[#e1e1e1] hover:bg-[#e9e9e9] border-t border-r border-slate-300 text-slate-700 cursor-pointer';
         }
-        if (content) {
-          content.classList.toggle('hidden', !isActive);
+        if (contentEl) {
+          contentEl.classList.toggle('hidden', !isCurrent);
         }
-      });
-    }
-
-    function highlightDriverPresetRow(presetKey) {
-      document.querySelectorAll('.preset-row').forEach(btn => {
-        const active = btn.dataset.preset === presetKey;
-        btn.classList.toggle('bg-sky-100', active);
-        btn.classList.toggle('font-medium', active);
-      });
+      }
     }
 
     function selectDriverPreset(presetKey) {
-      appState.printerSettings.preset = presetKey;
-      highlightDriverPresetRow(presetKey);
+      appState.printState.preset = presetKey;
+      document.querySelectorAll('#printerPresetsList .preset-row').forEach(btn => {
+        const active = btn.getAttribute('data-preset') === presetKey;
+        btn.classList.toggle('bg-sky-100', active);
+        btn.classList.toggle('font-medium', active);
+      });
 
-      const presetConfigs = {
-        fast: { quality: 'Draft', colorMode: 'color', multiPage: 'Off' },
-        standard: { quality: 'Standard', colorMode: 'color', multiPage: 'Off' },
-        high: { quality: 'High', colorMode: 'color', multiPage: 'Off' },
-        '2up': { quality: 'Standard', colorMode: 'color', multiPage: '2-Up' },
-        fast_gray: { quality: 'Draft', colorMode: 'grayscale', multiPage: 'Off' },
-        gray: { quality: 'Standard', colorMode: 'grayscale', multiPage: 'Off' }
-      };
+      const qualityEl = document.getElementById('propQuality');
+      const multiEl = document.getElementById('propMultiPage');
+      const colorRadios = document.querySelectorAll('input[name="propColorMode"]');
 
-      const cfg = presetConfigs[presetKey];
-      if (cfg) {
-        document.getElementById('propQuality').value = cfg.quality;
-        document.getElementById('propMultiPage').value = cfg.multiPage;
-        document.querySelectorAll('input[name="propColorMode"]').forEach(r => {
-          r.checked = r.value === cfg.colorMode;
-        });
+      if (presetKey === 'fast') {
+        if (qualityEl) qualityEl.value = 'Draft';
+        colorRadios.forEach(r => (r.checked = r.value === 'color'));
+      } else if (presetKey === 'standard') {
+        if (qualityEl) qualityEl.value = 'Standard';
+        colorRadios.forEach(r => (r.checked = r.value === 'color'));
+      } else if (presetKey === 'high') {
+        if (qualityEl) qualityEl.value = 'High';
+        colorRadios.forEach(r => (r.checked = r.value === 'color'));
+      } else if (presetKey === '2up') {
+        if (multiEl) multiEl.value = '2-Up';
+      } else if (presetKey === 'fast_gray') {
+        if (qualityEl) qualityEl.value = 'Draft';
+        colorRadios.forEach(r => (r.checked = r.value === 'grayscale'));
+      } else if (presetKey === 'gray') {
+        if (qualityEl) qualityEl.value = 'Standard';
+        colorRadios.forEach(r => (r.checked = r.value === 'grayscale'));
       }
+
       updateDriverVisualPreview();
     }
 
     function updateDriverVisualPreview() {
-      const orientEl = document.querySelector('input[name="propOrientation"]:checked');
-      const colorEl = document.querySelector('input[name="propColorMode"]:checked');
-      const collateChecked = document.getElementById('propCollate').checked;
-      const reverseChecked = document.getElementById('propReverseOrder').checked;
+      const orient = document.querySelector('input[name="propOrientation"]:checked')?.value || 'portrait';
+      const colorMode = document.querySelector('input[name="propColorMode"]:checked')?.value || 'color';
+      const reverse = Boolean(document.getElementById('propReverseOrder')?.checked);
 
-      const isLandscape = orientEl && orientEl.value === 'landscape';
-      const isGrayscale = colorEl && colorEl.value === 'grayscale';
+      const box = document.getElementById('driverVisualPageBox');
+      const bar = document.getElementById('driverVisualColorBar');
+      const order = document.getElementById('driverVisualOrderText');
 
-      const pageBox = document.getElementById('driverVisualPageBox');
-      const colorBar = document.getElementById('driverVisualColorBar');
-      const orderText = document.getElementById('driverVisualOrderText');
-
-      if (pageBox) {
-        pageBox.className = isLandscape
-          ? 'w-16 h-12 border-2 border-amber-500 bg-white shadow-xs p-1.5 flex flex-col justify-between transition-all'
-          : 'w-12 h-16 border-2 border-amber-500 bg-white shadow-xs p-1.5 flex flex-col justify-between transition-all';
+      if (box) {
+        box.className =
+          orient === 'landscape'
+            ? 'w-16 h-12 border-2 border-amber-500 bg-white shadow-xs p-1.5 flex flex-col justify-between transition-all'
+            : 'w-12 h-16 border-2 border-amber-500 bg-white shadow-xs p-1.5 flex flex-col justify-between transition-all';
       }
-      if (colorBar) {
-        colorBar.className = isGrayscale
-          ? 'h-3 w-full bg-gradient-to-r from-slate-800 via-slate-500 to-slate-200'
-          : 'h-3 w-full bg-gradient-to-r from-red-500 via-yellow-400 via-green-500 to-blue-600';
+      if (bar) {
+        bar.className =
+          colorMode === 'grayscale'
+            ? 'h-3 w-full bg-gradient-to-r from-slate-800 via-slate-400 to-slate-200'
+            : 'h-3 w-full bg-gradient-to-r from-red-500 via-yellow-400 via-green-500 to-blue-600';
       }
-      if (orderText) {
-        if (reverseChecked) {
-          orderText.textContent = collateChecked ? '[1][2][3]' : '[3][3][3]';
-        } else {
-          orderText.textContent = collateChecked ? '[3][2][1]' : '[1][1][1]';
-        }
+      if (order) {
+        order.textContent = reverse ? '[1][2][3]' : '[3][2][1]';
       }
     }
 
@@ -3383,190 +3850,223 @@
       document.getElementById('propQuality').value = 'High';
       document.getElementById('propTwoSided').value = 'Off';
       document.getElementById('propMultiPage').value = 'Off';
-      document.getElementById('propCopiesInput').value = 1;
+      document.getElementById('propCopiesInput').value = '1';
       document.getElementById('propCollate').checked = true;
       document.getElementById('propReverseOrder').checked = false;
       document.getElementById('propQuietMode').value = 'Off';
-      document.querySelectorAll('input[name="propOrientation"]').forEach(r => { r.checked = r.value === 'portrait'; });
-      document.querySelectorAll('input[name="propColorMode"]').forEach(r => { r.checked = r.value === 'color'; });
+      document.querySelectorAll('input[name="propOrientation"]').forEach(r => (r.checked = r.value === 'portrait'));
+      document.querySelectorAll('input[name="propColorMode"]').forEach(r => (r.checked = r.value === 'color'));
       selectDriverPreset('high');
-      showToast('Pengaturan dikembalikan ke standar rapor: F4 (210 x 330 mm), Portrait, High Quality.', 'info');
+      showToast('Pengaturan dikembalikan ke standar rapor: F4 (210 x 330 mm), Portrait, Kualitas High.', 'info');
     }
 
     function showCurrentDriverSettingsSummary() {
-      const size = document.getElementById('propDocumentSize').value;
+      const size = document.getElementById('propDocumentSize')?.value || 'F4';
       const orient = document.querySelector('input[name="propOrientation"]:checked')?.value || 'portrait';
-      const paper = document.getElementById('propPaperType').value;
-      const quality = document.getElementById('propQuality').value;
+      const quality = document.getElementById('propQuality')?.value || 'High';
       const color = document.querySelector('input[name="propColorMode"]:checked')?.value || 'color';
-      const sizeText = size === 'F4' ? 'F4 210 x 330 mm' : size;
-      showToast(`Driver: ${sizeText} (${orient}), ${paper}, Quality: ${quality}, ${color.toUpperCase()}`, 'info');
+      showToast(`Aktif: Kertas ${size} • ${orient.toUpperCase()} • Kualitas ${quality} • ${color.toUpperCase()}`, 'info');
     }
 
     function applyPrinterProperties() {
-      const s = appState.printerSettings;
-      s.documentSize = document.getElementById('propDocumentSize').value;
-      s.orientation = document.querySelector('input[name="propOrientation"]:checked')?.value || 'portrait';
-      s.paperType = document.getElementById('propPaperType').value;
-      s.quality = document.getElementById('propQuality').value;
-      s.colorMode = document.querySelector('input[name="propColorMode"]:checked')?.value || 'color';
-      s.twoSided = document.getElementById('propTwoSided').value;
-      s.multiPage = document.getElementById('propMultiPage').value;
-      s.copies = Math.max(1, Math.min(99, parseInt(document.getElementById('propCopiesInput').value, 10) || 1));
-      s.collate = document.getElementById('propCollate').checked;
-      s.reverseOrder = document.getElementById('propReverseOrder').checked;
-      s.quietMode = document.getElementById('propQuietMode').value;
+      const ps = appState.printState;
+      ps.documentSize = document.getElementById('propDocumentSize')?.value || 'F4';
+      ps.orientation = document.querySelector('input[name="propOrientation"]:checked')?.value || 'portrait';
+      ps.paperType = document.getElementById('propPaperType')?.value || 'Plain paper';
+      ps.quality = document.getElementById('propQuality')?.value || 'High';
+      ps.colorMode = document.querySelector('input[name="propColorMode"]:checked')?.value || 'color';
+      ps.twoSided = document.getElementById('propTwoSided')?.value || 'Off';
+      ps.multiPage = document.getElementById('propMultiPage')?.value || 'Off';
+      ps.copies = Math.max(1, Math.min(99, Number(document.getElementById('propCopiesInput')?.value) || 1));
+      ps.collate = Boolean(document.getElementById('propCollate')?.checked);
+      ps.reverseOrder = Boolean(document.getElementById('propReverseOrder')?.checked);
+      ps.quietMode = document.getElementById('propQuietMode')?.value || 'Off';
 
-      syncPrintWorkspaceUI();
-      closePrinterPropertiesModal();
-      showToast('Pengaturan Printer Properties diterapkan.', 'success');
+      syncCopiesFromPrintPage(ps.copies);
+      applyDynamicPagePrintRule();
+      updatePrintMetadataUI();
+      renderPrintPreviewPage();
+      closePrinterPropertiesModal(true);
     }
 
-    /**
-     * Parsing Rentang Halaman Cetak (misal: "1-3, 5, 8-10")
-     */
-    function parseTargetPageNumbers(totalPages) {
-      const s = appState.printerSettings;
-      let pages = [];
+    function parsePageRangeList(rangeStr, totalPages) {
+      const cleaned = String(rangeStr || '').trim();
+      if (!cleaned) {
+        return Array.from({ length: totalPages }, (_, i) => i + 1);
+      }
 
-      if (s.rangeMode === 'current') {
-        pages = [appState.printCurrentPage];
-      } else if (s.rangeMode === 'custom' && s.customRangeText) {
-        const set = new Set();
-        const tokens = s.customRangeText.split(',');
-        for (const token of tokens) {
-          const part = token.trim();
-          if (!part) continue;
-          if (part.includes('-')) {
-            const [aStr, bStr] = part.split('-');
-            const start = Math.max(1, parseInt(aStr, 10) || 1);
-            const end = Math.min(totalPages, parseInt(bStr, 10) || totalPages);
-            for (let p = Math.min(start, end); p <= Math.max(start, end); p++) {
-              set.add(p);
-            }
-          } else {
-            const p = parseInt(part, 10);
-            if (p >= 1 && p <= totalPages) set.add(p);
+      const pages = new Set();
+      const segments = cleaned.split(',');
+      for (const seg of segments) {
+        const part = seg.trim();
+        if (!part) continue;
+        if (part.includes('-')) {
+          const [aRaw, bRaw] = part.split('-');
+          const start = Math.max(1, Math.min(totalPages, parseInt(aRaw, 10) || 1));
+          const end = Math.max(1, Math.min(totalPages, parseInt(bRaw, 10) || totalPages));
+          const lo = Math.min(start, end);
+          const hi = Math.max(start, end);
+          for (let p = lo; p <= hi; p++) pages.add(p);
+        } else {
+          const single = parseInt(part, 10);
+          if (Number.isFinite(single) && single >= 1 && single <= totalPages) {
+            pages.add(single);
           }
         }
-        pages = Array.from(set).sort((a, b) => a - b);
       }
 
-      if (pages.length === 0) {
-        pages = Array.from({ length: totalPages }, (_, i) => i + 1);
-      }
-
-      if (s.reverseOrder) {
-        pages.reverse();
-      }
-
-      return pages;
+      const result = Array.from(pages).sort((a, b) => a - b);
+      return result.length > 0 ? result : Array.from({ length: totalPages }, (_, i) => i + 1);
     }
 
-    /**
-     * Eksekusi Pencetakan Fisik / Browser Print dengan Halaman Bernomor & Ber-Watermark
-     * Menggunakan kualitas High, ukuran kertas F4 (210 x 330 mm), dan orientasi Portrait
-     */
     async function executePhysicalPrint() {
-      if (!appState.printPdfJsDoc) {
+      const ps = appState.printState;
+      if (!ps.processedPdfJsDoc) {
         showToast('Dokumen cetak belum siap.', 'warning');
         return;
       }
 
-      const btnExec = document.getElementById('btnExecutePrint');
-      btnExec.disabled = true;
-      btnExec.classList.add('opacity-60');
-      showToast('Menyiapkan lembar cetak kualitas High (F4 210 x 330 mm, Portrait)...', 'info');
+      const btn = document.getElementById('btnExecutePrint');
+      const originalHtml = btn ? btn.innerHTML : '';
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = `<span class="text-[11px] font-bold text-baitul-800 animate-pulse">Merender...</span>`;
+      }
 
       try {
-        const s = appState.printerSettings;
-        const pageList = parseTargetPageNumbers(appState.printTotalPages);
-        const outputArea = document.getElementById('printOutputArea');
-        outputArea.innerHTML = '';
-
-        // Atur @page sesuai Document Size (default F4: 210mm 330mm) & Orientation (default portrait)
-        const paperSpec = PAPER_DIMENSIONS_INCHES[s.documentSize] || PAPER_DIMENSIONS_INCHES.F4;
-        const pageStyleEl = document.getElementById('dynamicPagePrintStyle');
-        pageStyleEl.textContent = `@media print { @page { size: ${paperSpec.cssSize} ${s.orientation}; margin: 0; } }`;
-
-        // Render setiap halaman ke gambar beresolusi tinggi (High Quality = skala 2.6x)
-        const pageDataUrls = [];
-        const renderScale = s.quality === 'High' ? 2.6 : s.quality === 'Draft' ? 1.5 : 2.0;
-
-        for (const pageNum of pageList) {
-          const pdfPage = await appState.printPdfJsDoc.getPage(pageNum);
-          const viewport = pdfPage.getViewport({ scale: renderScale });
-          const offCanvas = document.createElement('canvas');
-          offCanvas.width = viewport.width;
-          offCanvas.height = viewport.height;
-          const ctx = offCanvas.getContext('2d');
-          await pdfPage.render({ canvasContext: ctx, viewport }).promise;
-          pageDataUrls.push(offCanvas.toDataURL('image/png'));
+        let targetPages = [];
+        if (ps.rangeMode === 'current') {
+          targetPages = [ps.currentPage];
+        } else if (ps.rangeMode === 'custom') {
+          targetPages = parsePageRangeList(ps.customPages, ps.totalPages);
+        } else {
+          targetPages = Array.from({ length: ps.totalPages }, (_, i) => i + 1);
         }
 
-        // Susun urutan salinan (Collated vs Uncollated)
-        const finalQueue = [];
-        const copies = Math.max(1, s.copies);
-        if (s.collate) {
+        if (ps.reverseOrder) {
+          targetPages.reverse();
+        }
+
+        // Susun urutan copies (Collated vs Uncollated)
+        const printSequence = [];
+        const copies = Math.max(1, Math.min(99, ps.copies || 1));
+        if (ps.collate) {
           for (let c = 0; c < copies; c++) {
-            finalQueue.push(...pageDataUrls);
+            printSequence.push(...targetPages);
           }
         } else {
-          for (const url of pageDataUrls) {
+          for (const p of targetPages) {
             for (let c = 0; c < copies; c++) {
-              finalQueue.push(url);
+              printSequence.push(p);
             }
           }
         }
 
-        for (const dataUrl of finalQueue) {
-          const sheetDiv = document.createElement('div');
-          sheetDiv.className = 'print-sheet-page';
-          const img = document.createElement('img');
-          img.src = dataUrl;
-          if (s.colorMode === 'grayscale') {
-            img.style.filter = 'grayscale(100%)';
-          }
-          if (s.pageScaling === 'actual') {
-            img.style.width = 'auto';
-            img.style.height = 'auto';
-          } else {
-            img.style.width = '100%';
-            img.style.height = '100%';
-          }
-          sheetDiv.appendChild(img);
-          outputArea.appendChild(sheetDiv);
+        // Skala render sesuai kualitas cetak (High = 2.6x)
+        const renderScale = ps.quality === 'High' ? 2.6 : ps.quality === 'Standard' ? 2.0 : 1.5;
+        const pageImageCache = new Map();
+
+        for (const pNum of targetPages) {
+          const page = await ps.processedPdfJsDoc.getPage(pNum);
+          const viewport = page.getViewport({ scale: renderScale });
+          const offCanvas = document.createElement('canvas');
+          offCanvas.width = viewport.width;
+          offCanvas.height = viewport.height;
+          const ctx = offCanvas.getContext('2d');
+          await page.render({ canvasContext: ctx, viewport }).promise;
+          pageImageCache.set(pNum, offCanvas.toDataURL('image/png'));
         }
 
-        await new Promise(r => setTimeout(r, 120));
-        window.print();
+        const outputArea = document.getElementById('printOutputArea');
+        if (outputArea) {
+          const grayFilter = ps.colorMode === 'grayscale' ? 'style="filter: grayscale(100%);"' : '';
+          outputArea.innerHTML = printSequence
+            .map(
+              pNum => `
+                <div class="print-sheet-page">
+                  <img src="${pageImageCache.get(pNum)}" alt="Halaman ${pNum}" ${grayFilter} />
+                </div>
+              `
+            )
+            .join('');
+        }
+
+        applyDynamicPagePrintRule();
+        setTimeout(() => {
+          window.print();
+        }, 150);
       } catch (err) {
-        console.error('Gagal mencetak dokumen:', err);
-        showToast(`Gagal menyiapkan pencetakan: ${err.message}`, 'error');
+        console.error('Gagal menjalankan pencetakan:', err);
+        showToast(err.message || 'Gagal merender halaman cetak.', 'error');
       } finally {
-        btnExec.disabled = false;
-        btnExec.classList.remove('opacity-60');
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = originalHtml;
+        }
       }
     }
 
-    /**
-     * Helper Unduh File ke Perangkat Pengguna
-     */
-    function triggerBrowserDownload(data, filename, mimeType) {
-      const blob = data instanceof Blob ? data : new Blob([data], { type: mimeType });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      setTimeout(() => URL.revokeObjectURL(url), 5000);
-    }
-
-    // Inisialisasi tampilan pratinjau awal saat halaman dimuat
+    // ==================== INISIALISASI EVENT LISTENER SAAT HALAMAN DIMUAT ====================
     window.addEventListener('DOMContentLoaded', () => {
-      document.getElementById('centerAlignmentMode').value = 'left_offset';
+      initGdriveClassSelector();
+
+      // Input file PDF manual & Drag-and-Drop
+      const pdfInput = document.getElementById('pdfFileInput');
+      const dropZone = document.getElementById('dropZone');
+
+      pdfInput?.addEventListener('change', e => {
+        if (e.target.files?.length) {
+          handlePdfFilesUpload(e.target.files);
+          e.target.value = '';
+        }
+      });
+
+      if (dropZone) {
+        ['dragenter', 'dragover'].forEach(evtName => {
+          dropZone.addEventListener(evtName, e => {
+            e.preventDefault();
+            e.stopPropagation();
+            dropZone.classList.add('drag-over');
+          });
+        });
+        ['dragleave', 'drop'].forEach(evtName => {
+          dropZone.addEventListener(evtName, e => {
+            e.preventDefault();
+            e.stopPropagation();
+            dropZone.classList.remove('drag-over');
+          });
+        });
+        dropZone.addEventListener('drop', e => {
+          if (e.dataTransfer?.files?.length) {
+            handlePdfFilesUpload(e.dataTransfer.files);
+          }
+        });
+      }
+
+      // Input file logo watermark kustom
+      const wmInput = document.getElementById('watermarkFileInput');
+      wmInput?.addEventListener('change', e => {
+        if (e.target.files?.[0]) {
+          handleWatermarkFileUpload(e.target.files[0]);
+          e.target.value = '';
+        }
+      });
+
+      // Pelacakan kolom input aktif untuk sisip variabel token
+      ['headerLeft', 'headerCenter', 'headerRight', 'footerLeft', 'footerCenter', 'footerRight'].forEach(id => {
+        const el = document.getElementById(id);
+        el?.addEventListener('focus', () => {
+          appState.activeInputId = id;
+        });
+      });
+
+      // Pembaruan live preview setiap kali ada perubahan input konfigurasi
+      document.querySelectorAll('.config-input').forEach(el => {
+        el.addEventListener('input', updatePreview);
+        el.addEventListener('change', updatePreview);
+      });
+
+      renderFileList();
       updatePreview();
     });
   </script>
