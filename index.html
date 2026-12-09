@@ -150,10 +150,11 @@
       <div class="flex items-center gap-3.5">
         <div class="bg-white p-1.5 rounded-xl shadow-sm shrink-0 flex items-center justify-center w-12 h-12 sm:w-13 sm:h-13">
           <img
+            id="navbarSchoolLogoImg"
             src="https://ppdb.ppiabaitulmaal.sch.id/wp-content/uploads/2022/10/LOGO-SMP-1337x1536.png"
             alt="Logo SMP Islam Plus Baitul Maal"
             class="w-full h-full object-contain rounded-lg"
-            onerror="this.style.display='none'; document.getElementById('logoFallback').classList.remove('hidden');"
+            onerror="if (window.DEFAULT_WATERMARK_URL && this.src !== window.DEFAULT_WATERMARK_URL) { this.src = window.DEFAULT_WATERMARK_URL; } else { this.style.display='none'; document.getElementById('logoFallback').classList.remove('hidden'); }"
           />
           <!-- Fallback SVG jika koneksi offline -->
           <svg id="logoFallback" class="hidden w-8 h-8 text-baitul-800" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -733,14 +734,14 @@
                 <div class="w-11 h-11 rounded-xl bg-white border border-slate-200 p-1 flex items-center justify-center shrink-0">
                   <img
                     id="watermarkThumbImg"
-                    src="https://ppdb.ppiabaitulmaal.sch.id/wp-content/uploads/2022/10/LOGO-SMP-1337x1536.png"
-                    alt="Pratinjau Logo Watermark"
+                    src=""
+                    alt="Pratinjau Logo Watermark SMP Islam Plus Baitul Maal"
                     class="w-full h-full object-contain"
                   />
                 </div>
                 <div class="min-w-0">
                   <p id="watermarkSourceText" class="text-xs font-bold text-slate-800 truncate">
-                    Logo Resmi SMP Islam Plus Baitul Maal
+                    Logo Resmi SMP Islam Plus Baitul Maal (Default)
                   </p>
                   <p class="text-[11px] text-slate-500">
                     Latar belakang putih otomatis dibuat transparan agar teks rapor tetap tajam.
@@ -752,7 +753,7 @@
                 <input
                   type="file"
                   id="watermarkFileInput"
-                  accept="image/png,image/jpeg,image/jpg,image/webp"
+                  accept="image/png,image/jpeg,image/jpg,image/webp,image/bmp,.bmp"
                   class="hidden"
                 />
                 <button
@@ -1037,9 +1038,9 @@
               <div id="watermarkPreviewLayer" class="absolute inset-0 pointer-events-none overflow-hidden z-10">
                 <img
                   id="watermarkPreviewImg"
-                  src="https://ppdb.ppiabaitulmaal.sch.id/wp-content/uploads/2022/10/LOGO-SMP-1337x1536.png"
-                  alt="Watermark Logo Sekolah"
-                  class="absolute left-1/2 top-1/2 max-w-none object-contain select-none"
+                  src=""
+                  alt="Watermark Logo Sekolah SMP Islam Plus Baitul Maal"
+                  class="absolute left-1/2 top-1/2 max-w-none object-contain select-none mix-blend-multiply"
                   style="width: 55%; opacity: 0.21; transform: translate(-50%, -50%);"
                 />
               </div>
@@ -1085,7 +1086,7 @@
               <!-- Overlay Header Live -->
               <div
                 id="overlayHeader"
-                class="absolute left-0 right-0 pointer-events-none flex items-baseline justify-between gap-2 leading-none"
+                class="absolute left-0 right-0 pointer-events-none flex items-baseline justify-between gap-2 leading-none z-20"
                 style="top: 3%; padding-left: 6.6%; padding-right: 6.6%;"
               >
                 <span id="prevHeaderLeft" class="truncate"></span>
@@ -1096,7 +1097,7 @@
               <!-- Overlay Footer Live -->
               <div
                 id="overlayFooter"
-                class="absolute left-0 right-0 pointer-events-none flex items-baseline justify-between gap-2 leading-none"
+                class="absolute left-0 right-0 pointer-events-none flex items-baseline justify-between gap-2 leading-none z-20"
                 style="bottom: 3%; padding-left: 6.6%; padding-right: 6.6%;"
               >
                 <span id="prevFooterLeft" class="shrink-0"></span>
@@ -1934,11 +1935,79 @@
 
     // Konstanta konversi milimeter ke PDF points (1 inch = 25.4 mm = 72 pt)
     const MM_TO_PT = 72 / 25.4;
-    const DEFAULT_WATERMARK_URL =
-      'https://ppdb.ppiabaitulmaal.sch.id/wp-content/uploads/2022/10/LOGO-SMP-1337x1536.png';
 
-    // Tempel Link Web App Google Apps Script Anda di bawah ini sebelum deploy ke GitHub Pages
-    // (Atau isi langsung melalui kolom "Link Web App Google Apps Script" di antarmuka web)
+    /**
+     * Membangun SVG vektor presisi tinggi dari Logo Resmi SMP Islam Plus Baitul Maal
+     * (SEKOLAH MENENGAH PERTAMA ISLAM PLUS BAITUL MAAL - JURANGMANGU)
+     * menggunakan encoding UTF-8 murni (bebas CORS, transparan otomatis, & super tajam).
+     */
+    function buildDefaultSchoolLogoDataUrl() {
+      const svgMarkup = [
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 1000" width="860" height="1000">',
+        '  <defs>',
+        '    <path id="archTextPath" d="M 88,856 L 88,438 A 342,342 0 0 1 772,438 L 772,856" />',
+        '  </defs>',
+        '  <!-- Kubah / Mihrab Biru Utama -->',
+        '  <path d="M 136,862 L 136,440 A 294,294 0 0 1 724,440 L 724,862 Z" fill="#3D83B8" stroke="#FFFFFF" stroke-width="4" />',
+        '  <!-- Teks Melingkar Luar: SEKOLAH MENENGAH PERTAMA ISLAM PLUS BAITUL MAAL -->',
+        '  <text fill="#181818" font-family="Arial, Helvetica, sans-serif" font-size="45.5" font-weight="800" letter-spacing="1.2">',
+        '    <textPath href="#archTextPath" startOffset="50%" text-anchor="middle">SEKOLAH MENENGAH PERTAMA ISLAM PLUS BAITUL MAAL</textPath>',
+        '  </text>',
+        '  <!-- Bintang Kiri & Bintang Kanan -->',
+        '  <polygon points="88,885 98,914 128,914 104,932 113,961 88,943 63,961 72,932 48,914 78,914" fill="#181818" />',
+        '  <polygon points="772,885 782,914 812,914 788,932 797,961 772,943 747,961 756,932 732,914 762,914" fill="#181818" />',
+        '  <!-- Teks Bawah: JURANGMANGU -->',
+        '  <text x="430" y="947" fill="#181818" font-family="Arial, Helvetica, sans-serif" font-size="63" font-weight="800" letter-spacing="3.5" text-anchor="middle">JURANGMANGU</text>',
+        '  <!-- Tiang & Bulan Sabit Bintang di Puncak Kubah -->',
+        '  <rect x="425" y="236" width="10" height="46" fill="#C9B926" />',
+        '  <path d="M 430,174 A 34,34 0 1 0 462,216 A 27,27 0 1 1 430,174 Z" fill="#C9B926" />',
+        '  <polygon points="442,188 446,199 457,199 448,206 451,217 442,210 433,217 436,206 427,199 438,199" fill="#C9B926" />',
+        '  <!-- Kubah Masjid Utama -->',
+        '  <path d="M 288,422 A 142,142 0 0 1 572,422 Z" fill="#C9B926" stroke="#FFFFFF" stroke-width="3.5" />',
+        '  <!-- Pilar Kiri & Pilar Kanan -->',
+        '  <rect x="200" y="422" width="84" height="276" fill="#C9B926" stroke="#FFFFFF" stroke-width="3.5" />',
+        '  <rect x="576" y="422" width="84" height="276" fill="#C9B926" stroke="#FFFFFF" stroke-width="3.5" />',
+        '  <!-- Struktur Tengah & Lengkungan Berpotongan -->',
+        '  <path d="M 284,422 L 576,422 L 576,668 Q 504,616 430,610 Q 356,616 284,668 Z" fill="#C9B926" stroke="#FFFFFF" stroke-width="3.5" />',
+        '  <!-- Garis Rusuk Lengkungan Interior -->',
+        '  <path d="M 284,492 Q 418,528 532,638" fill="none" stroke="#3D83B8" stroke-width="7" />',
+        '  <path d="M 576,492 Q 442,528 328,638" fill="none" stroke="#3D83B8" stroke-width="7" />',
+        '  <path d="M 326,422 Q 358,538 430,610" fill="none" stroke="#3D83B8" stroke-width="6.5" />',
+        '  <path d="M 534,422 Q 502,538 430,610" fill="none" stroke="#3D83B8" stroke-width="6.5" />',
+        '  <path d="M 284,668 Q 356,616 430,610 Q 504,616 576,668" fill="none" stroke="#FFFFFF" stroke-width="3.5" />',
+        '  <!-- Ikon Kitab Al-Quran (Kiri Bawah) -->',
+        '  <g transform="translate(302, 718) rotate(-17)">',
+        '    <path d="M 6,0 L 66,0 L 76,12 L 16,12 Z" fill="#FFFFFF" />',
+        '    <rect x="0" y="10" width="66" height="104" rx="4" fill="#C9B926" stroke="#FFFFFF" stroke-width="2.5" />',
+        '    <line x1="12" y1="10" x2="12" y2="114" stroke="#FFFFFF" stroke-width="2" />',
+        '    <text x="39" y="68" fill="#FFFFFF" font-family="Arial, sans-serif" font-size="18" font-weight="700" text-anchor="middle">القرآن</text>',
+        '  </g>',
+        '  <!-- Ikon Mikroskop (Kanan Bawah) -->',
+        '  <g fill="#C9B926" stroke="#FFFFFF" stroke-width="2" stroke-linejoin="round">',
+        '    <rect x="448" y="694" width="14" height="22" transform="rotate(30 455 705)" />',
+        '    <rect x="434" y="712" width="24" height="52" rx="3" transform="rotate(30 446 738)" />',
+        '    <rect x="421" y="758" width="16" height="16" transform="rotate(30 429 766)" />',
+        '    <path d="M 464,724 C 504,724 522,764 504,808 L 486,808 C 500,774 488,744 456,742 Z" />',
+        '    <rect x="414" y="788" width="52" height="9" rx="2" />',
+        '    <path d="M 424,812 L 516,812 L 524,832 L 416,832 Z" />',
+        '  </g>',
+        '</svg>'
+      ].join('');
+
+      return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgMarkup);
+    }
+
+    // Path resmi logo watermark di repositori GitHub AdhuyGuru/Print-File-Rapor
+    const GITHUB_WATERMARK_PATHS = [
+      'img/LogoSMPwarna.bmp',
+      'https://raw.githubusercontent.com/AdhuyGuru/Print-File-Rapor/main/img/LogoSMPwarna.bmp',
+      'https://raw.githubusercontent.com/AdhuyGuru/Print-File-Rapor/master/img/LogoSMPwarna.bmp'
+    ];
+    const FALLBACK_WATERMARK_SVG_URL = buildDefaultSchoolLogoDataUrl();
+    let DEFAULT_WATERMARK_URL = GITHUB_WATERMARK_PATHS[0];
+    window.DEFAULT_WATERMARK_URL = DEFAULT_WATERMARK_URL;
+
+    // Link Web App Google Apps Script (Code.gs) untuk akses folder Google Drive per kelas
     const DEFAULT_GAS_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbwgpsZLaE0YKmv0QfytGwJ66xKQry0x68KVyAawbeuu3EalObPPLo7-V9F6U6C5kR8t/exec';
     const GAS_WEBAPP_URL_STORAGE = 'baitul_maal_gas_webapp_url';
 
@@ -2963,6 +3032,18 @@
     }
 
     // ==================== WATERMARK LOGO SEKOLAH ====================
+    function applyWatermarkPreviewSource(srcUrl, labelText, isCustom) {
+      const thumb = document.getElementById('watermarkThumbImg');
+      const prevImg = document.getElementById('watermarkPreviewImg');
+      const srcText = document.getElementById('watermarkSourceText');
+      const resetBtn = document.getElementById('btnResetWatermarkLogo');
+
+      if (thumb) thumb.src = srcUrl;
+      if (prevImg) prevImg.src = srcUrl;
+      if (srcText) srcText.textContent = labelText;
+      if (resetBtn) resetBtn.classList.toggle('hidden', !isCustom);
+    }
+
     function handleWatermarkFileUpload(file) {
       if (!file) return;
       const reader = new FileReader();
@@ -2972,16 +3053,7 @@
         appState.cachedWatermarkPngBytes = null;
         appState.cachedWatermarkSource = '';
 
-        const thumb = document.getElementById('watermarkThumbImg');
-        const prevImg = document.getElementById('watermarkPreviewImg');
-        const srcText = document.getElementById('watermarkSourceText');
-        const resetBtn = document.getElementById('btnResetWatermarkLogo');
-
-        if (thumb) thumb.src = appState.watermarkDataUrl;
-        if (prevImg) prevImg.src = appState.watermarkDataUrl;
-        if (srcText) srcText.textContent = file.name;
-        resetBtn?.classList.remove('hidden');
-
+        applyWatermarkPreviewSource(appState.watermarkDataUrl, file.name, true);
         updatePreview();
         showToast(`Logo watermark "${file.name}" berhasil diterapkan.`, 'success');
       };
@@ -2994,18 +3066,48 @@
       appState.cachedWatermarkPngBytes = null;
       appState.cachedWatermarkSource = '';
 
-      const thumb = document.getElementById('watermarkThumbImg');
-      const prevImg = document.getElementById('watermarkPreviewImg');
-      const srcText = document.getElementById('watermarkSourceText');
-      const resetBtn = document.getElementById('btnResetWatermarkLogo');
-
-      if (thumb) thumb.src = DEFAULT_WATERMARK_URL;
-      if (prevImg) prevImg.src = DEFAULT_WATERMARK_URL;
-      if (srcText) srcText.textContent = 'Logo Resmi SMP Islam Plus Baitul Maal';
-      resetBtn?.classList.add('hidden');
-
+      applyWatermarkPreviewSource(
+        DEFAULT_WATERMARK_URL,
+        'LogoSMPwarna.bmp (GitHub: img/LogoSMPwarna.bmp)',
+        false
+      );
       updatePreview();
-      showToast('Logo watermark dikembalikan ke logo default sekolah.', 'info');
+      showToast('Logo watermark dikembalikan ke img/LogoSMPwarna.bmp.', 'info');
+    }
+
+    function loadImageElement(src) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        if (!src.startsWith('data:')) {
+          img.crossOrigin = 'anonymous';
+        }
+        img.onload = () => resolve(img);
+        img.onerror = () => reject(new Error(`Gagal memuat gambar: ${src}`));
+        img.src = src;
+      });
+    }
+
+    async function initDefaultWatermarkLogo() {
+      const label = 'LogoSMPwarna.bmp (GitHub: img/LogoSMPwarna.bmp)';
+      applyWatermarkPreviewSource(DEFAULT_WATERMARK_URL, label, false);
+
+      const candidates = [...GITHUB_WATERMARK_PATHS, FALLBACK_WATERMARK_SVG_URL];
+      for (const candidate of candidates) {
+        try {
+          await loadImageElement(candidate);
+          DEFAULT_WATERMARK_URL = candidate;
+          window.DEFAULT_WATERMARK_URL = candidate;
+          if (!appState.watermarkCustomName) {
+            appState.watermarkDataUrl = candidate;
+            appState.cachedWatermarkPngBytes = null;
+            appState.cachedWatermarkSource = '';
+            applyWatermarkPreviewSource(candidate, label, false);
+          }
+          break;
+        } catch (_) {
+          // Lanjut ke sumber berikutnya jika belum tersedia
+        }
+      }
     }
 
     /**
@@ -3017,52 +3119,68 @@
         return appState.cachedWatermarkPngBytes;
       }
 
-      return new Promise((resolve, reject) => {
-        const img = new Image();
-        img.crossOrigin = 'anonymous';
-        img.onload = () => {
-          try {
-            const maxDim = 900;
-            const scale = Math.min(1, maxDim / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
-            const w = Math.max(1, Math.round((img.naturalWidth || 300) * scale));
-            const h = Math.max(1, Math.round((img.naturalHeight || 300) * scale));
+      const candidates = appState.watermarkCustomName
+        ? [src]
+        : Array.from(new Set([src, ...GITHUB_WATERMARK_PATHS, FALLBACK_WATERMARK_SVG_URL]));
 
-            const canvas = document.createElement('canvas');
-            canvas.width = w;
-            canvas.height = h;
-            const ctx = canvas.getContext('2d');
-            ctx.drawImage(img, 0, 0, w, h);
+      let loadedImg = null;
+      let resolvedSrc = src;
+      for (const candidate of candidates) {
+        try {
+          loadedImg = await loadImageElement(candidate);
+          resolvedSrc = candidate;
+          break;
+        } catch (_) {
+          // Lanjut ke kandidat berikutnya
+        }
+      }
 
-            // Hapus pixel putih/mendekati putih agar latar belakang logo transparan
-            const imgData = ctx.getImageData(0, 0, w, h);
-            const data = imgData.data;
-            for (let i = 0; i < data.length; i += 4) {
-              const r = data[i];
-              const g = data[i + 1];
-              const b = data[i + 2];
-              if (r >= 242 && g >= 242 && b >= 242) {
-                data[i + 3] = 0;
-              }
-            }
-            ctx.putImageData(imgData, 0, 0);
+      if (!loadedImg) {
+        throw new Error('Gagal memuat gambar logo watermark.');
+      }
 
-            canvas.toBlob(async blob => {
-              if (!blob) {
-                reject(new Error('Gagal mengonversi gambar watermark ke PNG.'));
-                return;
-              }
-              const buf = await blob.arrayBuffer();
-              appState.cachedWatermarkPngBytes = buf;
-              appState.cachedWatermarkSource = src;
-              resolve(buf);
-            }, 'image/png');
-          } catch (err) {
-            reject(err);
+      const isSvgDefault = resolvedSrc.startsWith('data:image/svg+xml');
+      const maxDim = 900;
+      const naturalW = loadedImg.naturalWidth || 860;
+      const naturalH = loadedImg.naturalHeight || 1000;
+      const scale = isSvgDefault ? 1 : Math.min(1, maxDim / Math.max(naturalW, naturalH));
+      const w = Math.max(1, Math.round(naturalW * scale));
+      const h = Math.max(1, Math.round(naturalH * scale));
+
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(loadedImg, 0, 0, w, h);
+
+      // Hapus latar belakang putih pada file raster (.bmp / .jpg / .png) agar transparan di atas teks rapor
+      if (!isSvgDefault) {
+        const imgData = ctx.getImageData(0, 0, w, h);
+        const data = imgData.data;
+        for (let i = 0; i < data.length; i += 4) {
+          const r = data[i];
+          const g = data[i + 1];
+          const b = data[i + 2];
+          if (r >= 242 && g >= 242 && b >= 242) {
+            data[i + 3] = 0;
           }
-        };
-        img.onerror = () => reject(new Error('Gagal memuat gambar logo watermark.'));
-        img.src = src;
+        }
+        ctx.putImageData(imgData, 0, 0);
+      }
+
+      const pngBuffer = await new Promise((resolve, reject) => {
+        canvas.toBlob(async blob => {
+          if (!blob) {
+            reject(new Error('Gagal mengonversi gambar watermark ke PNG.'));
+            return;
+          }
+          resolve(await blob.arrayBuffer());
+        }, 'image/png');
       });
+
+      appState.cachedWatermarkPngBytes = pngBuffer;
+      appState.cachedWatermarkSource = src;
+      return pngBuffer;
     }
 
     // ==================== LIVE PREVIEW (CANVAS + OVERLAY) ====================
@@ -4008,6 +4126,9 @@
 
     // ==================== INISIALISASI EVENT LISTENER SAAT HALAMAN DIMUAT ====================
     window.addEventListener('DOMContentLoaded', () => {
+      // Muat logo watermark resmi dari folder GitHub img/LogoSMPwarna.bmp
+      initDefaultWatermarkLogo();
+
       initGdriveClassSelector();
 
       // Input file PDF manual & Drag-and-Drop
