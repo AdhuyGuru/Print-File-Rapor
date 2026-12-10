@@ -277,8 +277,8 @@
             <div id="gdriveSourcePanel" class="hidden rounded-2xl border border-baitul-200 bg-baitul-50/40 p-4 space-y-3.5">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h3 class="text-xs sm:text-sm font-bold text-baitul-900">Pilih Folder Rapor Kelas di Google Drive</h3>
-                  <p class="text-[11px] text-slate-600">Pilih kelas lalu muat daftar file PDF rapor siswa dari Google Drive.</p>
+                  <h3 id="gdrivePanelHeading" class="text-xs sm:text-sm font-bold text-baitul-900">Pilih Folder Rapor Akademik di Google Drive</h3>
+                  <p id="gdrivePanelSubheading" class="text-[11px] text-slate-600">Pilih jenis dokumen dan kelas lalu muat daftar file PDF siswa dari Google Drive.</p>
                 </div>
                 <a
                   id="gdriveOpenFolderLink"
@@ -293,6 +293,26 @@
                     <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
                   </svg>
                 </a>
+              </div>
+
+              <!-- Pemilih Jenis Dokumen (Rapor Akademik vs Laporan Perkembangan Siswa) -->
+              <div class="grid grid-cols-2 gap-1.5 p-1 bg-white rounded-xl border border-baitul-200/90">
+                <button
+                  type="button"
+                  id="btnDocTypeAkademik"
+                  onclick="switchGdriveDocType('akademik')"
+                  class="py-1.5 px-2.5 rounded-lg text-[11px] sm:text-xs font-bold bg-baitul-800 text-white shadow-2xs transition cursor-pointer"
+                >
+                  Rapor Akademik
+                </button>
+                <button
+                  type="button"
+                  id="btnDocTypePerkembangan"
+                  onclick="switchGdriveDocType('perkembangan')"
+                  class="py-1.5 px-2.5 rounded-lg text-[11px] sm:text-xs font-semibold text-slate-600 hover:text-baitul-800 hover:bg-baitul-50 transition cursor-pointer"
+                >
+                  Laporan Perkembangan Siswa
+                </button>
               </div>
 
               <!-- Pemilih Kelas & Tombol Muat Daftar -->
@@ -1994,24 +2014,22 @@
         '</svg>'
       ].join('');
 
-      return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgMarkup);
+      return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgMarkup)}`;
     }
 
-    // Path resmi logo watermark di repositori GitHub AdhuyGuru/Print-File-Rapor
+    const FALLBACK_WATERMARK_SVG_URL = buildDefaultSchoolLogoDataUrl();
     const GITHUB_WATERMARK_PATHS = [
       'img/LogoSMPwarna.bmp',
-      'https://raw.githubusercontent.com/AdhuyGuru/Print-File-Rapor/main/img/LogoSMPwarna.bmp',
-      'https://raw.githubusercontent.com/AdhuyGuru/Print-File-Rapor/master/img/LogoSMPwarna.bmp'
+      './img/LogoSMPwarna.bmp',
+      'https://raw.githubusercontent.com/AdhuyGuru/Print-File-Rapor/main/img/LogoSMPwarna.bmp'
     ];
-    const FALLBACK_WATERMARK_SVG_URL = buildDefaultSchoolLogoDataUrl();
     let DEFAULT_WATERMARK_URL = GITHUB_WATERMARK_PATHS[0];
     window.DEFAULT_WATERMARK_URL = DEFAULT_WATERMARK_URL;
 
-    // Link Web App Google Apps Script (Code.gs) untuk akses folder Google Drive per kelas
+    const GAS_WEBAPP_URL_STORAGE = 'smp_baitul_maal_gas_webapp_url_v1';
     const DEFAULT_GAS_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbwgpsZLaE0YKmv0QfytGwJ66xKQry0x68KVyAawbeuu3EalObPPLo7-V9F6U6C5kR8t/exec';
-    const GAS_WEBAPP_URL_STORAGE = 'baitul_maal_gas_webapp_url';
 
-    // Daftar Resmi ID Folder Google Drive per Kelas (SMP Islam Plus Baitul Maal)
+    // Daftar Resmi ID Folder Google Drive Rapor Akademik per Kelas (SMP Islam Plus Baitul Maal)
     const GDRIVE_CLASS_FOLDERS = [
       { code: '7A1', label: 'Kelas 7A1', folderId: '1FpWavp7sdPnH-ccDS3oSuGvYZ3sjRONe' },
       { code: '7A2', label: 'Kelas 7A2', folderId: '1J7TlGYdqwR7gvNWQSpAhuMHInpLxpmlO' },
@@ -2027,10 +2045,27 @@
       { code: '9B2', label: 'Kelas 9B2', folderId: '1gH_vX3YZ6AlmhJsvDc4SEcvZiKmoCbnV' }
     ];
 
+    // Daftar Resmi ID Folder Google Drive Laporan Perkembangan Siswa per Kelas
+    const GDRIVE_PERKEMBANGAN_FOLDERS = [
+      { code: '7A1', label: 'Kelas 7A1', folderId: '13b_tuR6cSSTuBWav7KYMJf3avY7VRtBk' },
+      { code: '7A2', label: 'Kelas 7A2', folderId: '1WWhhXOOlWUiIjB4urAdMqwIuN5KxMliX' },
+      { code: '7B1', label: 'Kelas 7B1', folderId: '1dFomKCB868iYBxZJTytEuGrSP7_7CllV' },
+      { code: '7B2', label: 'Kelas 7B2', folderId: '1TvcicaxVntdLEPz9QhfPQ0iyMDND9IHA' },
+      { code: '8A1', label: 'Kelas 8A1', folderId: '1ZArPnLoFuKkrdGVvgbGTMD5HyY71xM-F' },
+      { code: '8A2', label: 'Kelas 8A2', folderId: '1USqMFRVKRzz1DQOkHh8Zr1ryW759TJHZ' },
+      { code: '8B1', label: 'Kelas 8B1', folderId: '1Wtk2hcU2BtfJTl8U-_AlkmqBM9ZchuC0' },
+      { code: '8B2', label: 'Kelas 8B2', folderId: '1wJQTSR4eNukqxBkkAxiiZMHPCirVWG2f' },
+      { code: '9A1', label: 'Kelas 9A1', folderId: '1FVYEjnbq9n6P5fG6Zp6HNoFc7zMlo57D' },
+      { code: '9A2', label: 'Kelas 9A2', folderId: '1UH5NiGnN-MCJPYD3ulZ395pcaWtIXehP' },
+      { code: '9B1', label: 'Kelas 9B1', folderId: '1UON6qWWRH_Tv3ezsp8PmEJPf1925yR2y' },
+      { code: '9B2', label: 'Kelas 9B2', folderId: '1gKn3EYacZZ-YqKrgXgclcLaoA4kDZ0dK' }
+    ];
+
     // State global aplikasi (Default Printer: F4 210x330mm, Portrait, High Quality)
     const appState = {
       files: [], // { id, fileName, baseName, arrayBuffer, pageCount, pdfJsDoc, driveFileId? }
       sourceTab: 'manual', // 'manual' | 'gdrive'
+      gdriveDocType: 'akademik', // 'akademik' | 'perkembangan'
       gdriveFiles: [], // { id, name, size? }
       gdriveSelectedIds: new Set(),
       gdriveIsLoading: false,
@@ -2526,7 +2561,7 @@
     function sortFiles(order = 'asc') {
       appState.files.sort((a, b) => {
         const cmp = a.baseName.localeCompare(b.baseName, 'id', { numeric: true, sensitivity: 'base' });
-        return order === 'asc' ? cmp : -cmp;
+        return order === 'desc' ? -cmp : cmp;
       });
       appState.previewFileIndex = 0;
       appState.previewPageNumber = 1;
@@ -2536,10 +2571,9 @@
       showToast(`Daftar file diurutkan ${order === 'asc' ? 'A–Z' : 'Z–A'}.`, 'info');
     }
 
-    function selectPreviewFile(idx) {
-      const parsed = Number(idx);
-      if (!Number.isFinite(parsed) || parsed < 0 || parsed >= appState.files.length) return;
-      appState.previewFileIndex = parsed;
+    function selectPreviewFile(index) {
+      const idx = Math.max(0, Math.min(appState.files.length - 1, Number(index) || 0));
+      appState.previewFileIndex = idx;
       appState.previewPageNumber = 1;
       appState.lastRenderedKey = '';
       renderFileList();
@@ -2548,46 +2582,96 @@
 
     function changePreviewPage(delta) {
       const activeFile = appState.files[appState.previewFileIndex];
-      const maxPage = activeFile ? activeFile.pageCount : 3;
-      const next = Math.max(1, Math.min(maxPage, appState.previewPageNumber + delta));
+      const maxPages = activeFile ? activeFile.pageCount : 3;
+      const next = Math.max(1, Math.min(maxPages, appState.previewPageNumber + delta));
       if (next === appState.previewPageNumber) return;
       appState.previewPageNumber = next;
-      appState.lastRenderedKey = '';
       updatePreview();
     }
 
-    // ==================== INTEGRASI GOOGLE DRIVE PER KELAS ====================
     function isValidGasWebAppUrl(url) {
-      const clean = String(url || '').trim();
-      return /^https:\/\/script\.google\.com\/macros\/s\/[a-zA-Z0-9_-]+\/exec(\?.*)?$/i.test(clean);
+      return /^https:\/\/script\.google\.com\/macros\/s\/[a-zA-Z0-9_-]+\/exec(\?.*)?$/i.test(String(url || '').trim());
     }
 
     function getEffectiveGasWebAppUrl() {
-      const stored = String(appState.gasWebAppUrl || '').trim();
-      if (isValidGasWebAppUrl(stored)) return stored.split('?')[0];
-      const fallback = String(DEFAULT_GAS_WEBAPP_URL || '').trim();
-      if (isValidGasWebAppUrl(fallback)) return fallback.split('?')[0];
+      const inputVal = (document.getElementById('gasWebAppUrlInput')?.value || '').trim();
+      if (isValidGasWebAppUrl(inputVal)) return inputVal.split('?')[0];
+      if (isValidGasWebAppUrl(appState.gasWebAppUrl)) return appState.gasWebAppUrl.split('?')[0];
       return '';
     }
 
     function updateGasConnectionBadge() {
       const dot = document.getElementById('gasStatusDot');
       if (!dot) return;
-      const active = Boolean(getEffectiveGasWebAppUrl());
-      dot.className = active
+      const connected = Boolean(getEffectiveGasWebAppUrl());
+      dot.className = connected
         ? 'w-2 h-2 rounded-full bg-emerald-500'
         : 'w-2 h-2 rounded-full bg-amber-500';
     }
 
-    function initGdriveClassSelector() {
+    function getGdriveFolderListByType(docType) {
+      return docType === 'perkembangan' ? GDRIVE_PERKEMBANGAN_FOLDERS : GDRIVE_CLASS_FOLDERS;
+    }
+
+    function populateGdriveClassOptions(preserveCode = null) {
       const select = document.getElementById('gdriveClassSelect');
       if (!select) return;
 
-      const optionsHtml = GDRIVE_CLASS_FOLDERS.map(
-        cls => `<option value="${cls.folderId}">${cls.label} — Folder Rapor Google Drive</option>`
+      const list = getGdriveFolderListByType(appState.gdriveDocType);
+      const docLabel = appState.gdriveDocType === 'perkembangan'
+        ? 'Laporan Perkembangan Siswa'
+        : 'Rapor Akademik';
+
+      const optionsHtml = list.map(
+        cls => `<option value="${cls.folderId}">${cls.label} — ${docLabel}</option>`
       ).join('');
       select.innerHTML =
         optionsHtml + `<option value="CUSTOM">Folder Kustom (Masukkan ID / Link Drive)...</option>`;
+
+      if (preserveCode === 'CUSTOM') {
+        select.value = 'CUSTOM';
+      } else if (preserveCode) {
+        const matched = list.find(c => c.code === preserveCode);
+        if (matched) select.value = matched.folderId;
+      }
+
+      onGdriveClassChange(select.value);
+    }
+
+    function switchGdriveDocType(docType) {
+      if (appState.gdriveDocType === docType) return;
+      const currentInfo = getActiveGdriveFolderInfo();
+      const preserveCode = currentInfo.code === 'Kustom' ? 'CUSTOM' : currentInfo.code;
+
+      appState.gdriveDocType = docType;
+
+      const btnAkademik = document.getElementById('btnDocTypeAkademik');
+      const btnPerkembangan = document.getElementById('btnDocTypePerkembangan');
+      const heading = document.getElementById('gdrivePanelHeading');
+
+      if (docType === 'perkembangan') {
+        if (btnPerkembangan) {
+          btnPerkembangan.className = 'py-1.5 px-2.5 rounded-lg text-[11px] sm:text-xs font-bold bg-baitul-800 text-white shadow-2xs transition cursor-pointer';
+        }
+        if (btnAkademik) {
+          btnAkademik.className = 'py-1.5 px-2.5 rounded-lg text-[11px] sm:text-xs font-semibold text-slate-600 hover:text-baitul-800 hover:bg-baitul-50 transition cursor-pointer';
+        }
+        if (heading) heading.textContent = 'Pilih Folder Laporan Perkembangan Siswa di Google Drive';
+      } else {
+        if (btnAkademik) {
+          btnAkademik.className = 'py-1.5 px-2.5 rounded-lg text-[11px] sm:text-xs font-bold bg-baitul-800 text-white shadow-2xs transition cursor-pointer';
+        }
+        if (btnPerkembangan) {
+          btnPerkembangan.className = 'py-1.5 px-2.5 rounded-lg text-[11px] sm:text-xs font-semibold text-slate-600 hover:text-baitul-800 hover:bg-baitul-50 transition cursor-pointer';
+        }
+        if (heading) heading.textContent = 'Pilih Folder Rapor Akademik di Google Drive';
+      }
+
+      populateGdriveClassOptions(preserveCode);
+    }
+
+    function initGdriveClassSelector() {
+      populateGdriveClassOptions();
 
       try {
         const savedUrl = localStorage.getItem(GAS_WEBAPP_URL_STORAGE) || '';
@@ -2638,14 +2722,15 @@
 
     function getActiveGdriveFolderInfo() {
       const select = document.getElementById('gdriveClassSelect');
-      const val = select?.value || GDRIVE_CLASS_FOLDERS[0].folderId;
+      const folderList = getGdriveFolderListByType(appState.gdriveDocType);
+      const val = select?.value || folderList[0].folderId;
       if (val === 'CUSTOM') {
         const customRaw = document.getElementById('gdriveCustomFolderInput')?.value || '';
         const folderId = extractDriveFolderId(customRaw);
-        return { code: 'Kustom', label: 'Folder Kustom', folderId };
+        return { code: 'Kustom', label: 'Folder Kustom', folderId, docType: appState.gdriveDocType };
       }
-      const found = GDRIVE_CLASS_FOLDERS.find(c => c.folderId === val) || GDRIVE_CLASS_FOLDERS[0];
-      return found;
+      const found = folderList.find(c => c.folderId === val) || folderList[0];
+      return { ...found, docType: appState.gdriveDocType };
     }
 
     function onGdriveClassChange(val) {
@@ -2732,6 +2817,14 @@
         "  '9A1': '1Na9zHuU-E9HnWpk3N720UmwW0IbuSasp', '9A2': '1AdNzlnLt1Kf9uqIC9HRQfzyjbsEx7WzO',",
         "  '9B1': '1d3HtBlWP3myrNgKJuxTOhc-QYXOYhbB1', '9B2': '1gH_vX3YZ6AlmhJsvDc4SEcvZiKmoCbnV'",
         "};",
+        "const PERKEMBANGAN_FOLDER_MAP = {",
+        "  '7A1': '13b_tuR6cSSTuBWav7KYMJf3avY7VRtBk', '7A2': '1WWhhXOOlWUiIjB4urAdMqwIuN5KxMliX',",
+        "  '7B1': '1dFomKCB868iYBxZJTytEuGrSP7_7CllV', '7B2': '1TvcicaxVntdLEPz9QhfPQ0iyMDND9IHA',",
+        "  '8A1': '1ZArPnLoFuKkrdGVvgbGTMD5HyY71xM-F', '8A2': '1USqMFRVKRzz1DQOkHh8Zr1ryW759TJHZ',",
+        "  '8B1': '1Wtk2hcU2BtfJTl8U-_AlkmqBM9ZchuC0', '8B2': '1wJQTSR4eNukqxBkkAxiiZMHPCirVWG2f',",
+        "  '9A1': '1FVYEjnbq9n6P5fG6Zp6HNoFc7zMlo57D', '9A2': '1UH5NiGnN-MCJPYD3ulZ395pcaWtIXehP',",
+        "  '9B1': '1UON6qWWRH_Tv3ezsp8PmEJPf1925yR2y', '9B2': '1gKn3EYacZZ-YqKrgXgclcLaoA4kDZ0dK'",
+        "};",
         "function createJsonResponse(payload) {",
         "  return ContentService.createTextOutput(JSON.stringify(payload)).setMimeType(ContentService.MimeType.JSON);",
         "}",
@@ -2742,7 +2835,9 @@
         "    if (action === 'ping') return createJsonResponse({ status: 'ok', message: 'Web App aktif dan siap membaca folder Google Drive.' });",
         "    if (action === 'list') {",
         "      const classCode = String(params.classCode || '').trim().toUpperCase();",
-        "      const folderId = String(params.folderId || CLASS_FOLDER_MAP[classCode] || '').trim();",
+        "      const docType = String(params.docType || 'akademik').trim().toLowerCase();",
+        "      const folderMap = (docType === 'perkembangan') ? PERKEMBANGAN_FOLDER_MAP : CLASS_FOLDER_MAP;",
+        "      const folderId = String(params.folderId || folderMap[classCode] || '').trim();",
         "      if (!folderId) return createJsonResponse({ status: 'error', message: 'Parameter folderId tidak ditemukan.' });",
         "      const folder = DriveApp.getFolderById(folderId);",
         "      const pdfIterator = folder.getFilesByType(MimeType.PDF);",
@@ -2817,7 +2912,7 @@
       btn.innerHTML = `<span class="animate-pulse">Memuat ${escapeHtml(info.label)}...</span>`;
 
       try {
-        const requestUrl = `${webAppUrl}?action=list&folderId=${encodeURIComponent(info.folderId)}&classCode=${encodeURIComponent(info.code)}`;
+        const requestUrl = `${webAppUrl}?action=list&folderId=${encodeURIComponent(info.folderId)}&classCode=${encodeURIComponent(info.code)}&docType=${encodeURIComponent(info.docType)}`;
         const res = await fetch(requestUrl, { method: 'GET', redirect: 'follow' });
         if (!res.ok) {
           throw new Error(`HTTP Error ${res.status} saat menghubungi Web App.`);
